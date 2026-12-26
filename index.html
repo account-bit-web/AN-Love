@@ -286,6 +286,10 @@ function surprise() {
 }
 $("wishBtn").onclick = () => { surprise(); $("wishBtn").hidden = true; };
 $("replay").onclick = () => { parts = []; surprise(); }
+  const first = document.querySelector(".photo");
+const pic = new Image();
+pic.onload = () => first.replaceChildren(pic);
+pic.src = "With_eity.jpg";
 const songList = [CONFIG.musicFile, "song.mp3", "music/song.mp3"];
 let s = 0;
 song.onerror = () => { if (++s < songList.length) song.src = songList[s]; };
