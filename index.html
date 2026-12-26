@@ -285,24 +285,7 @@ function surprise() {
   for (let i = 0; i < 18; i++) add("lantern", rand(0,innerWidth), innerHeight + rand(0,200), {vy:rand(-1.8,-1), color:"#f0a95a", fade:.002});
 }
 $("wishBtn").onclick = () => { surprise(); $("wishBtn").hidden = true; };
-$("replay").onclick = () => { parts = []; surprise(); };
-document.querySelectorAll(".photo").forEach((box, i) => {
-  const name = CONFIG.cards[i].photo.split("/").pop();
-const list = [CONFIG.cards[i].photo, name, "photos/" + name];
-  for (const dir of ["photos/", ""])
-    for (const ext of ["jpg","jpeg","png","webp","JPG","JPEG","PNG"])
-      list.push(dir + (i + 1) + "." + ext);
-  const old = box.querySelector("img");
-  if (old) old.onerror = null;
-  const img = new Image();
-  let k = 0;
-  img.onload = () => box.replaceChildren(img);
-  img.onerror = () => {
-    if (++k < list.length) img.src = list[k];
-    else box.textContent = "Photo " + (i + 1) + " not found";
-  };
-  img.src = list[0];
-});
+$("replay").onclick = () => { parts = []; surprise(); }
 const songList = [CONFIG.musicFile, "song.mp3", "music/song.mp3"];
 let s = 0;
 song.onerror = () => { if (++s < songList.length) song.src = songList[s]; };
