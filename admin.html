@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin: photos and music</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;background:#fff1ee;color:#3d0f20;max-width:28rem;margin:auto;padding:1.2rem}
+h1{color:#6b1e35;font-size:1.6rem}
+label{display:block;background:#fff;border-radius:1rem;padding:.8rem 1rem;margin:.7rem 0;font-weight:600}
+input{display:block;width:100%;box-sizing:border-box;margin-top:.4rem;font:inherit;font-weight:400}
+button{width:100%;padding:.9rem;border:0;border-radius:99px;background:#6b1e35;color:#fff;font:600 1rem system-ui;transition:transform .2s}
+button:active{transform:scale(.96)}button:disabled{opacity:.5}
+#log{white-space:pre-wrap;margin-top:1rem}
+</style>
+</head>
+<body>
+<h1>Add photos and music</h1>
+<label>GitHub username<input id="owner" value="ahnafkabir599-bit"></label>
+<label>Repository<input id="repo" value="AN-Love"></label>
+<label>GitHub token<input id="token" type="password" autocomplete="off"></label>
+<label>Photo 1<input type="file" accept="image/*" class="pic"></label>
+<label>Photo 2<input type="file" accept="image/*" class="pic"></label>
+<label>Photo 3<input type="file" accept="image/*" class="pic"></label>
+<label>Photo 4<input type="file" accept="image/*" class="pic"></label>
+<label>Song (MP3)<input type="file" accept=".mp3,audio/mpeg" id="song"></label>
+<button id="go">Upload</button>
+<p id="log" aria-live="polite"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $("log").textContent += t + "\n";
+
+/* This becomes media.js in your repository; index.html loads it */
+function media() {
+  const v = "?v=" + Date.now();
+  document.querySelectorAll(".photo").forEach((box, i) => {
+    const img = new Image();
+    img.alt = "Our photo " + (i + 1);
+    img.onload = () => {
+      const fresh = box.cloneNode(false);
+      fresh.append(img);
+      document.querySelectorAll(".photo")[i].replaceWith(fresh);
+    };
+    img.src = "pic" + (i + 1) + ".jpg" + v;
+  });
+  fetch("song.mp3" + v, {method: "HEAD"}).then(r => {
+    if (!r.ok) return;
+    const playing = !song.paused;
+    song.onerror = null;
+    song.src = "song.mp3" + v;
+    if (playing) song.play();
+  });
+}
+
+async function api(path, options = {}) {
+  const url = `https://api.github.com/repos/${$("owner").value.trim()}/${$("repo").value.trim()}/contents/${path}`;
+  const r = await fetch(url, {...options, cache: "no-store", headers: {Authorization: "Bearer " + $("token").value.trim()}});
+  if (r.status === 404 && !options.method) return null;
+  if (!r.ok) throw new Error(path + ": " + r.status + " " + (await r.json()).message);
+  return r.json();
+}
+async function put(path, content) {
+  const old = await api(path);
+  await api(path, {method: "PUT", body: JSON.stringify({message: "Update " + path, content, sha: old?.sha})});
+  say("Uploaded " + path);
+}
+const base64 = blob => new Promise((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.split(",")[1]);
+  r.onerror = no;
+  r.readAsDataURL(blob);
+});
+/* Shrinks the photo and saves it as a real JPG */
+async function jpg(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = bmp.width * k; c.height = bmp.height * k;
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .85).split(",")[1];
+}
+const toText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
+const fromText = t => base64(new Blob([t]));
+
+$("go").onclick = async () => {
+  $("log").textContent = "";
+  if (!$("token").value.trim()) return say("Paste your GitHub token first.");
+  $("go").disabled = true;
+  try {
+    const index = await api("index.html");
+    if (!index) throw new Error("index.html not found. Check username, repository and token.");
+    const pics = [...document.querySelectorAll(".pic")];
+    for (let i = 0; i < pics.length; i++)
+      if (pics[i].files[0]) await put(`pic${i + 1}.jpg`, await jpg(pics[i].files[0]));
+    if ($("song").files[0]) await put("song.mp3", await base64($("song").files[0]));
+    await put("media.js", await fromText("(" + media + ")();\n"));
+    const html = toText(index.content);
+    if (!html.includes('src="media.js"')) {
+      const at = html.lastIndexOf("</body>");
+      if (at < 0) throw new Error("index.html has no </body> line.");
+      await put("index.html", await fromText(html.slice(0, at) + '<script src="media.js"><\/script>\n' + html.slice(at)));
+    }
+    say("Done. Wait 2 minutes, then reload your site.");
+  } catch (e) {
+    say("Failed. " + e.message);
+  }
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>
