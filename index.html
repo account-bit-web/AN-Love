@@ -20,14 +20,10 @@ section{max-width:56rem;margin:auto;padding:4rem 1.2rem;text-align:center}
 .hero{min-height:100svh;display:grid;place-content:center;justify-items:center;gap:1.4rem}
 h1{font-size:clamp(2.8rem,12vw,5.5rem);min-height:2.2em}
 .glass{background:#ffffff70;border:1px solid #ffffffc0;border-radius:1.4rem;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 40px #6b1e3518;padding:1.4rem}
-.counts{display:flex;gap:2.5rem;flex-wrap:wrap;justify-content:center}
-.counts b{display:block;font:600 3rem/1 var(--serif);color:var(--wine)}
 button{font:600 .95rem "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;border:1px solid var(--wine);border-radius:99px;padding:.75rem 1.3rem;min-height:44px;background:#fff9;color:var(--wine);transition:transform .25s,background .25s}
 button:hover{transform:translateY(-2px)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 button.main,button[aria-pressed=true]{background:var(--wine);color:var(--cream)}
-.tools{position:fixed;z-index:7;right:.7rem;bottom:calc(.7rem + env(safe-area-inset-bottom));display:flex;gap:.4rem}
-.tools button{font-size:.8rem;padding:.4rem .8rem;background:var(--cream);color:var(--wine)}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
 #note{margin-top:1.4rem;font:italic 500 1.45rem/1.5 var(--serif);min-height:8rem;display:grid;place-items:center}
 .in{animation:rise .7s both}
@@ -55,18 +51,32 @@ dialog::backdrop{background:#3d0f20e8}
 #wish h3{color:var(--blush);font-size:2.2rem;margin:1rem 0}
 .cake{font-size:5rem;filter:drop-shadow(0 0 24px var(--gold))}
 footer{padding:2rem 1rem 6rem;text-align:center;font:italic 1.3rem var(--serif)}
+button{position:relative;overflow:hidden}
+button::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,#fff8,transparent);transform:skewX(-20deg);transition:left .7s}
+button:hover::after,button:focus-visible::after{left:130%}
+button:hover{box-shadow:0 8px 24px #b8405e55}
+button:active{transform:scale(.93)}
+.close{position:fixed}
+.hero>.main{animation:beat 1.8s ease-in-out infinite;font-size:1.05rem}
+@keyframes beat{0%,40%,100%{scale:1;box-shadow:0 0 0 0 #b8405e66}20%{scale:1.07;box-shadow:0 0 0 14px #b8405e00}}
+.hero p{animation:rise 1.4s 1s both}
+.heart{font-size:4rem;line-height:1;color:#b8405e;animation:float 3s ease-in-out infinite;text-shadow:0 0 30px #d9707f}
+.cake{animation:float 3s ease-in-out infinite}
+@keyframes float{50%{translate:0 -12px}}
+.cards article{transition:opacity 1s,transform .5s,box-shadow .5s}
+.cards article:hover{transform:translateY(-8px) rotate(-1deg);box-shadow:0 20px 45px #6b1e3535}
+.photo img{transition:transform .8s}.cards article:hover img{transform:scale(1.08)}
+.env{animation:float 2s ease-in-out infinite}
+#letter p{animation:rise 1s both}
+#letter p:nth-child(2){animation-delay:.4s}#letter p:nth-child(3){animation-delay:.8s}#letter p:nth-child(4){animation-delay:1.2s}#letter p:nth-child(5){animation-delay:1.6s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div class="tools">
-  <button id="mode" aria-label="Switch floating effect">✨ Sparkles</button>
-  <button id="music" aria-pressed="false">♫ Music off</button>
-</div>
-
 <main>
 <section class="hero">
+  <div class="heart" aria-hidden="true">♥</div>
   <h1 id="title"></h1>
   <p>Miles apart today, and you're still the first thing on my mind.</p>
   <button class="main" id="openLetter">Open My Birthday Letter</button>
@@ -94,7 +104,7 @@ footer{padding:2rem 1rem 6rem;text-align:center;font:italic 1.3rem var(--serif)}
   </div>
 </section>
 </main>
-<footer>Made for you, with all of my heart.<br>Your one and only Future Husband,<br>Ahnaf Kabir</footer>
+<footer>Made for you, with all of my heart.</footer>
 
 <dialog id="modal" aria-label="My birthday letter to you">
   <button class="close" id="close">Close</button>
@@ -109,11 +119,9 @@ footer{padding:2rem 1rem 6rem;text-align:center;font:italic 1.3rem var(--serif)}
 <script>
 /* ============ EDIT EVERYTHING HERE ============ */
 const CONFIG = {
-  name: "Babyyy",              // her name or nickname
+  name: "My Love",              // her name or nickname
   myName: "Yours, always",      // your sign-off
-  startDate: "2025-02-14",      // the day you got together (YYYY-MM-DD)
-  meetDate: "",                 // next visit (YYYY-MM-DD), or "" to hide
-  musicFile: "",                // optional, e.g. "music/song.mp3"; "" = built-in chimes
+  musicFile: "music/song.mp3",  // your song file (exact name, capital/small letters matter)
 
   letter: [                     // one line per paragraph
     "Happy birthday. I wish I could be there to say it with my arms around you.",
@@ -153,15 +161,6 @@ $("title").setAttribute("aria-label", greeting);
 if (calm) $("title").textContent = greeting;
 else { let i = 0; const type = () => { $("title").textContent = greeting.slice(0, ++i); if (i < greeting.length) setTimeout(type, 90); }; type(); }
 
-/* Day counters (compares calendar dates, so time zones and DST don't skew it) */
-const day = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y, m-1, d); };
-const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-$("together").textContent = Math.max(0, (today - day(CONFIG.startDate)) / 864e5);
-if (CONFIG.meetDate && day(CONFIG.meetDate) >= today) {
-  $("meet").textContent = (day(CONFIG.meetDate) - today) / 864e5;
-  $("meetBox").hidden = false;
-}
-
 /* Open When */
 Object.entries(CONFIG.openWhen).forEach(([label, msg]) => {
   const b = make("button", label);
@@ -190,7 +189,7 @@ if ("IntersectionObserver" in window) {
 
 /* Particles: hearts, sparkles, bokeh, lanterns, confetti */
 const cv = $("fx"), ctx = cv.getContext("2d");
-let mode = "hearts", parts = [], last = 0;
+let parts = [], last = 0;
 const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
 addEventListener("resize", size); size();
 const rand = (a,b) => a + Math.random() * (b - a);
@@ -218,53 +217,34 @@ if (!calm) {
   draw();
   setInterval(() => {
     if (document.hidden) return;
-    add(mode === "hearts" ? "heart" : "spark", rand(0,innerWidth), innerHeight + 20, {vy:rand(-1.2,-.5), fade:.003});
+    add(Math.random() < .7 ? "heart" : "spark", rand(0,innerWidth), innerHeight + 20, {vy:rand(-1.2,-.5), fade:.003});
     if (Math.random() < .5) add("bokeh", rand(0,innerWidth), rand(0,innerHeight), {s:rand(8,30), vy:-.15, fade:.003});
-  }, 600);
+  }, 350);
   addEventListener("pointermove", e => {
     if (Date.now() - last < 50) return;
     last = Date.now();
-    add(mode === "hearts" ? "heart" : "spark", e.clientX, e.clientY, {s:rand(8,14), fade:.025});
+    add(Math.random() < .5 ? "heart" : "spark", e.clientX, e.clientY, {s:rand(8,14), fade:.025});
   }, {passive:true});
 }
-$("mode").onclick = () => {
-  mode = mode === "hearts" ? "sparks" : "hearts";
-  $("mode").textContent = mode === "hearts" ? "✨ Sparkles" : "♥ Hearts";
-};
+/* Song: browsers only allow sound after a tap, so it starts on her first tap anywhere */
+const song = new Audio(CONFIG.musicFile);
+song.loop = true; song.volume = .6;
+const events = ["click","touchend","keydown"];
+const startSong = () => song.play().then(() => events.forEach(n => removeEventListener(n, startSong, true))).catch(() => {});
+events.forEach(n => addEventListener(n, startSong, true));
+let resume = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { resume = !song.paused; song.pause(); }
+  else if (resume) song.play().catch(() => {});
+});
 
-/* Music: optional file, otherwise a soft generated pad + chimes */
-let audio, master, timer, playing = false, song;
-function tone(freq, length, vol) {
-  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + length * .3);
-  g.gain.linearRampToValueAtTime(0, t + length);
-  o.connect(g).connect(master); o.start(t); o.stop(t + length);
-}
-function chimes() {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  if (!audio) { audio = new AC(); master = audio.createGain(); master.connect(audio.destination); }
-  audio.resume(); master.gain.value = 1;
-  const chords = [[261.6,329.6,392],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]];
-  let n = 0;
-  const step = () => {
-    const c = chords[n++ % 4];
-    c.forEach(f => tone(f, 4.5, .04));
-    [0,1,2].forEach(i => setTimeout(() => playing && tone(c[i]*4, 1.6, .03), 600 + i*900));
-  };
-  clearInterval(timer); step(); timer = setInterval(step, 4000);
-}
-$("music").onclick = () => {
-  playing = !playing;
-  $("music").setAttribute("aria-pressed", playing);
-  $("music").textContent = playing ? "♫ Music on" : "♫ Music off";
-  if (!playing) { clearInterval(timer); if (master) master.gain.value = 0; if (song) song.pause(); return; }
-  if (!CONFIG.musicFile) return chimes();
-  if (!song) { song = new Audio(CONFIG.musicFile); song.loop = true; }
-  song.play().catch(() => playing && chimes());
-};
+/* A little burst of love from every button */
+addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b || calm) return;
+  const r = b.getBoundingClientRect();
+  for (let i = 0; i < 14; i++) add(i % 3 ? "heart" : "spark", r.left + r.width/2, r.top + r.height/2, {vx:rand(-3,3), vy:rand(-3.5,.5), s:rand(10,18), fade:.022});
+});
 
 /* Letter and hugs */
 [...CONFIG.letter, CONFIG.myName].forEach(t => $("letterText").append(make("p", t)));
