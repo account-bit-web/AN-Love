@@ -100,3 +100,20 @@
   };
   img.src = "cake.jpg?v=" + Date.now();
 })();
+/* Button after 2 replays */
+(function () {
+  const number = "8801631010310"; // tomar WhatsApp number
+  const message = "Here are my beautiful pics for you ❤️";
+  const replay = document.getElementById("replay");
+  let count = 0;
+  replay.addEventListener("click", () => {
+    if (++count !== 2) return;
+    const b = document.createElement("button");
+    b.textContent = "Send Me Your Beautiful Pics";
+    b.className = "main in";
+    b.style.cssText = "display:block;margin:1rem auto 0;border-color:#eab8bd";
+    b.onclick = () => location.href =
+      "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
+    replay.after(b);
+  });
+})();
