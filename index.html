@@ -121,11 +121,11 @@ button:active{transform:scale(.93)}
 const CONFIG = {
   name: "Babyyy",              // her name or nickname
   myName: "Yours, always",      // your sign-off
-  musicFile: "i_wanna_be_yours",  // your song file (exact name, capital/small letters matter)
+  musicFile: "i_wanna_be_yours.mp3",  // your song file (exact name, capital/small letters matter)
 
   letter: [                     // one line per paragraph
     "Happy birthday. I wish I could be there to say it with my arms around you.",
-    "I may not be able to give you anything expensive. What I can give you is real: my loyalty, my time, and a love that doesn't get smaller with distance.",
+    "I may not be able to give you anything expensive. What I can give you is my love that doesn't get smaller with distance.",
     "I choose you on the easy days and the hard ones, through bad signal, different schedules and every goodbye on a screen.",
     "One day there will be no countdown, only you beside me. Until then, my heart is already there."
   ],
@@ -286,6 +286,25 @@ function surprise() {
 }
 $("wishBtn").onclick = () => { surprise(); $("wishBtn").hidden = true; };
 $("replay").onclick = () => { parts = []; surprise(); };
+document.querySelectorAll(".photo").forEach((box, i) => {
+  const list = [];
+  for (const dir of ["photos/", ""])
+    for (const ext of ["jpg","jpeg","png","webp","JPG","JPEG","PNG"])
+      list.push(dir + (i + 1) + "." + ext);
+  const old = box.querySelector("img");
+  if (old) old.onerror = null;
+  const img = new Image();
+  let k = 0;
+  img.onload = () => box.replaceChildren(img);
+  img.onerror = () => {
+    if (++k < list.length) img.src = list[k];
+    else box.textContent = "Photo " + (i + 1) + " not found";
+  };
+  img.src = list[0];
+});
+const songList = [CONFIG.musicFile, "song.mp3", "music/song.mp3"];
+let s = 0;
+song.onerror = () => { if (++s < songList.length) song.src = songList[s]; };
 </script>
 </body>
 </html>
