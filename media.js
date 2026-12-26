@@ -55,3 +55,48 @@
   new MutationObserver(focusable).observe(document.body, { childList: true, subtree: true });
   focusable();
 })();
+
+/* Open -> surprise photo -> Open Again -> the wish */
+(function () {
+  const first = document.getElementById("wishBtn");
+  const stage = document.createElement("div");
+  const box = document.createElement("div");
+  const again = document.createElement("button");
+  const img = new Image();
+  stage.hidden = true;
+  stage.style.cssText = "max-width:24rem;margin:0 auto";
+  box.className = "photo";
+  box.textContent = "♥";
+  img.alt = "Your surprise photo";
+  img.onload = () => box.replaceChildren(img);
+  img.src = "wish.jpg?v=" + Date.now();
+  again.className = "main";
+  again.textContent = "Open Again";
+  stage.append(box, again);
+  first.after(stage);
+
+  first.textContent = "Open";
+  first.onclick = () => {
+    first.hidden = true;
+    stage.hidden = false;
+    stage.classList.add("in");
+  };
+  again.onclick = () => {
+    stage.hidden = true;
+    surprise();
+  };
+})();
+
+/* Another photo above the cake */
+(function () {
+  const box = document.createElement("div");
+  const img = new Image();
+  box.className = "photo";
+  box.style.cssText = "max-width:20rem;margin:0 auto 1.2rem";
+  img.alt = "A photo for your wish";
+  img.onload = () => {
+    box.append(img);
+    document.getElementById("wish").prepend(box);
+  };
+  img.src = "cake.jpg?v=" + Date.now();
+})();
