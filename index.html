@@ -69,6 +69,10 @@ footer{padding:2rem 1rem 6rem;text-align:center;font:italic 1.3rem var(--serif)}
 <section class="hero">
   <h1 id="title"></h1>
   <p>Miles apart today, and you're still the first thing on my mind.</p>
+  <div class="counts glass">
+    <div><b id="together">0</b>days together</div>
+    <div id="meetBox" hidden><b id="meet">0</b>days until I hold you</div>
+  </div>
   <button class="main" id="openLetter">Open My Birthday Letter</button>
 </section>
 
@@ -109,8 +113,10 @@ footer{padding:2rem 1rem 6rem;text-align:center;font:italic 1.3rem var(--serif)}
 <script>
 /* ============ EDIT EVERYTHING HERE ============ */
 const CONFIG = {
-  name: "Babyyy",              // her name or nickname
+  name: "My Love",              // her name or nickname
   myName: "Yours, always",      // your sign-off
+  startDate: "2025-02-14",      // the day you got together (YYYY-MM-DD)
+  meetDate: "",                 // next visit (YYYY-MM-DD), or "" to hide
   musicFile: "",                // optional, e.g. "music/song.mp3"; "" = built-in chimes
 
   letter: [                     // one line per paragraph
@@ -121,10 +127,10 @@ const CONFIG = {
   ],
 
   openWhen: {
-    "When You Miss Me": "Close your eyes and take one slow breath. I'm missing you too. Now just imagine for now but I promise we will meet soon.",
-    "When You're Tired": "You've done enough for today. Put it down, drink some water, and rest. I'm proud of you. ",
-    "When We Fight": "I'm on your side, even when we disagree. It's us against the problem. But don't worry, no matter what I will never leave you.",
-    "When You Smile": "There it is. That smile is my favorite thing in the world. Send me a picture of it? 🙃"
+    "When You Miss Me": "Close your eyes and take one slow breath. I'm missing you too. Call me, even if it's only to hear each other breathe.",
+    "When You're Tired": "You've done enough for today. Put it down, drink some water, and rest. I'm proud of you.",
+    "When We Fight": "I'm on your side, even when we disagree. It's us against the problem. Take the time you need, and let's talk.",
+    "When You Smile": "There it is. That smile is my favorite thing in the world. Send me a picture of it?"
   },
 
   // photo: put files in a "photos" folder. Missing photos show the symbol instead.
@@ -136,7 +142,7 @@ const CONFIG = {
   ],
 
   wishTitle: "Make a wish",
-  wishText: "Mine is simple: Tomar next Birthday te ami tomar pase thakte chai ar tomake wish korte chai"
+  wishText: "Mine is simple: your next birthday, in the same room, with me lighting the candles."
 };
 /* ============================================== */
 
