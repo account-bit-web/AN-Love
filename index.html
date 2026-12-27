@@ -78,7 +78,7 @@ button:active{transform:scale(.93)}
 <section class="hero">
   <div class="heart" aria-hidden="true">♥</div>
   <h1 id="title"></h1>
-  <p>I’m very very sorry for everything—for not being able to be by your side and for all the little things I couldn’t do for you. Let’s celebrate your birthday and the New Year together and begin a brand-new year filled with love.</p>
+  <p id="intro"></p>
   <button class="main" id="openLetter">Open My Birthday Letter</button>
 </section>
 
@@ -116,40 +116,38 @@ button:active{transform:scale(.93)}
   </div>
 </dialog>
 
-<script>
-/* ============ EDIT EVERYTHING HERE ============ */
-const CONFIG = {
-  name: "Babyyy",              // her name or nickname
-  myName: "Your Ahnaf ☺",      // your sign-off
-  musicFile: "i_wanna_be_yours.mp3",  // your song file (exact name, capital/small letters matter)
-
-  letter: [                     // one line per paragraph
-    "Happy birthday. I wish I could be there to say it with my arms around you.",
-    "I may not be able to give you anything expensive. What I can give you is my love that doesn't get smaller with distance.",
-    "I choose you on the easy days and the hard ones, through bad signal, different schedules and every goodbye on a screen.",
-    "One day there will be no countdown, only you beside me. Until then, my heart is already there."
-  ],
-
-  openWhen: {
-    "When You Miss Me": "I know what you're feeling—and I wish I could shorten the distance in a second. I know we can't see each other for some months, and I know waiting hurts a little. So keep this promise with you until then: on your next birthday, I'll be right behind you, holding your hands and whispering a Happy Birthday and a Happy New Year.",
-    "When You're Tired": "You've done enough for today. Put it down, drink some water, take some rest and talk to me I am always here for you.",
-    "When We Fight": "I'm on your side, even when we disagree. It's us against the problem. Take the time you need and let's talk.",
-    "When You Smile": "There it is. That smile is my favorite thing in the world. Send me a picture of it?"
-  },
-
-  // photo: put files in a "photos" folder. Missing photos show the symbol instead.
-  cards: [
-    {title:"You and your best friend Eity", text:"This year is not the same as before, but those moments will be unforgettable.", photo:"pic1.jpg",},
-    {title:"This is our first fake photo together.☺", text:"Don't worry baby I will replace the real one soon.", photo:"pic2.jpg",},
-    {title:"Moments we passed together this year with friends", text:"let's start our new year together. Even if some friends are not here but I am always here for you.", photo:"pic3.jpg",},
-    {title:"That's my beautiful wife.", text:"We may be apart this year, but on your next birthday I'll be right behind you, holding your hands and whispering a Happy Birthday and a Happy New Year.", photo:"pic4.jpg",}
-  ],
-
-  wishTitle: "Make a wish",
-  wishText: "Mine is simple: Next Birthday te ami tomar kase thakbo and onek moja korbo.☺"
-};
-/* ============================================== */
-
+<style>
+#lock[open]{display:grid;place-items:center;overflow:hidden;padding:1.2rem;background:linear-gradient(130deg,#2a0914,#7a2440,#3d0f20,#8a3355);background-size:300% 300%;animation:flow 10s ease infinite;transition:opacity .9s,transform .9s}
+#lock.gone{opacity:0;transform:scale(1.25)}
+.card{position:relative;z-index:1;width:min(22rem,100%);padding:2.2rem 1.4rem;border-radius:2rem;background:#ffffff18;border:1px solid #ffffff40;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 0 60px #ff8fab55;animation:rise 1s both}
+.card .big{font-size:5rem;line-height:1;color:#f7b6c2;text-shadow:0 0 40px #ff6f91;animation:throb 1.5s ease-in-out infinite}
+#lock input{width:100%;font:600 1.1rem system-ui;text-align:center;padding:.9rem;margin:1.2rem 0 1rem;border-radius:99px;border:2px solid #eab8bd;background:#fff8ef;color:#3d0f20;transition:box-shadow .3s}
+#lock input:focus{outline:0;box-shadow:0 0 0 5px #ff8fab66,0 0 30px #ff8fab}
+#lock button{width:100%;border:0;color:#fff;background:linear-gradient(90deg,#d9577a,#e8a06d,#d9577a);background-size:200%;animation:flow 3s linear infinite}
+#lock .shake{animation:shake .45s}
+#lock i{position:absolute;bottom:-3rem;font-style:normal;color:#f7b6c2;opacity:.55;animation:up linear infinite}
+@keyframes flow{50%{background-position:100% 50%}}
+@keyframes throb{15%{transform:scale(1.22)}30%{transform:scale(1)}45%{transform:scale(1.14)}}
+@keyframes up{to{transform:translateY(-115vh) rotate(360deg)}}
+@keyframes shake{25%{translate:-12px 0}75%{translate:12px 0}}
+</style>
+<dialog id="lock" aria-label="Enter password"><div class="card">
+<div class="big" aria-hidden="true">♥</div><h2 style="color:#f7dcda">Only for you</h2>
+<form id="key"><input id="pw" type="password" aria-label="Password" placeholder="Our secret password" required>
+<button>Unlock My Heart</button></form><p id="msg" aria-live="polite" style="color:#fff8ef;margin-top:.8rem"></p>
+</div></dialog>
+<style>
+#zoom{width:auto;height:auto;max-width:96vw;max-height:92vh;padding:0;overflow:hidden}
+#zoom img{display:block;max-width:96vw;max-height:92vh;border-radius:1rem}
+#zoom[open]{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+h2.on{text-shadow:0 0 24px #ff8fab88}
+#whens button.on{transition:opacity .8s,transform .5s,background .3s}
+.cards img{cursor:zoom-in}
+</style>
+<script src="content.js"></script>
+<script type="text/template" id="app">
+const CONFIG = window.SITE;
 const $ = id => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const make = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
@@ -285,15 +283,109 @@ function surprise() {
   for (let i = 0; i < 18; i++) add("lantern", rand(0,innerWidth), innerHeight + rand(0,200), {vy:rand(-1.8,-1), color:"#f0a95a", fade:.002});
 }
 $("wishBtn").onclick = () => { surprise(); $("wishBtn").hidden = true; };
-$("replay").onclick = () => { parts = []; surprise(); }
-  const first = document.querySelector(".photo");
-const pic = new Image();
-pic.onload = () => first.replaceChildren(pic);
-pic.src = "With_eity.jpg";
-const songList = [CONFIG.musicFile, "song.mp3", "music/song.mp3"];
-let s = 0;
-song.onerror = () => { if (++s < songList.length) song.src = songList[s]; };
+$("replay").onclick = () => { parts = []; surprise(); };
+
+/* ---- extras ---- */
+const zoomBox = make("dialog"), big = new Image();
+zoomBox.id = "zoom"; big.alt = "Our photo"; zoomBox.append(big); zoomBox.onclick = () => zoomBox.close(); document.body.append(zoomBox);
+function zoom(url) { big.src = url; zoomBox.showModal(); }
+document.querySelectorAll(".cards img").forEach(i => i.onclick = () => zoom(i.src));
+const seen = new IntersectionObserver(list => list.forEach(x => x.isIntersecting && x.target.classList.add("on")), {threshold: .2});
+document.querySelectorAll("section h2, #note, #whens button").forEach((n, i) => { n.classList.add("reveal"); n.style.transitionDelay = (i % 4) * 90 + "ms"; seen.observe(n); });
+$("intro").textContent = CONFIG.intro || "";
+const media = (url, parent, video) => {
+  if (!url) return;
+  const el = make(video ? "video" : "img");
+  el.src = url;
+  el.style.cssText = "display:block;width:100%;border-radius:1rem;margin:1rem auto";
+  if (video) el.muted = el.autoplay = el.loop = el.playsInline = true;
+  else { el.alt = "Our photo"; el.style.cursor = "zoom-in"; el.onclick = () => zoom(url); }
+  parent.append(el);
+  return el;
+};
+[...$("whens").children].forEach((b, i) => b.addEventListener("click", () => media(CONFIG.whenPhotos[i], $("note"))));
+media(CONFIG.video, $("letterText"), true);
+const cake = media(CONFIG.cakePhoto, $("wish"));
+if (cake) $("wish").prepend(cake);
+const stage = make("div"), again = make("button", "Open Again");
+again.className = "main"; stage.hidden = true;
+media(CONFIG.wishPhoto, stage); stage.append(again); $("wishBtn").after(stage);
+$("wishBtn").textContent = "Open";
+$("wishBtn").onclick = () => { $("wishBtn").hidden = true; stage.hidden = false; };
+again.onclick = () => { stage.hidden = true; surprise(); };
+let replays = 0;
+$("replay").addEventListener("click", () => {
+  if (++replays !== 2) return;
+  if (CONFIG.whatsapp) {
+    const w = make("button", "Send Me Your Beautiful Pics");
+    w.className = "main";
+    w.onclick = () => location.href = "https://wa.me/" + CONFIG.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent("Here are my beautiful pics for you ❤️");
+    $("wish").append(w);
+  }
+  media(CONFIG.endVideo, $("wish"), true);
+});
+startSong();
 </script>
-<script src="media.js?v=20"></script>
+<script>
+const lock = document.getElementById("lock"), msg = document.getElementById("msg"), key = document.getElementById("key");
+for (let i = 0; i < 24; i++) {
+  const h = document.createElement("i");
+  h.textContent = i % 4 ? "♥" : "✦";
+  h.setAttribute("aria-hidden", "true");
+  h.style.cssText = `left:${Math.random() * 95}%;font-size:${1 + Math.random() * 1.8}rem;animation-duration:${6 + Math.random() * 7}s;animation-delay:-${Math.random() * 12}s`;
+  lock.append(h);
+}
+const shake = text => {
+  msg.textContent = text;
+  key.classList.remove("shake");
+  void key.offsetWidth;
+  key.classList.add("shake");
+};
+lock.addEventListener("cancel", e => e.preventDefault());
+lock.showModal();
+const hash = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t.trim().toLowerCase())))].map(x => x.toString(16).padStart(2, "0")).join("");
+const d = window.CONTENT;
+if (!d) msg.textContent = "content.js is missing. Make it with admin.html.";
+key.onsubmit = async e => {
+  e.preventDefault();
+  if (!d) return;
+  const openAt = d.openAt ? new Date(d.openAt) : 0;
+  if (openAt > Date.now() && !location.search.includes("preview")) return msg.textContent = "Your surprise opens on " + openAt.toLocaleString();
+  if (d.pass && await hash(document.getElementById("pw").value) !== d.pass) return shake("Not quite, my love. Try again.");
+  const when = d.when || [];
+  window.SITE = {...d, name: d.name || "My Love", myName: d.sign || "", musicFile: d.song || "",
+    letter: (d.letter || "").split("\n").filter(Boolean),
+    openWhen: Object.fromEntries(when.map(w => [w.title, w.text])), whenPhotos: when.map(w => w.photo),
+    cards: (d.cards || []).map(c => ({...c, icon: "♥"})), wishTitle: d.wishTitle || "Make a wish", wishText: d.wishText || ""};
+  lock.classList.add("gone");
+  setTimeout(() => {
+    lock.close();
+    if (!calm) for (let i = 0; i < 120; i++)
+      add(i % 3 ? "heart" : "spark", innerWidth / 2, innerHeight / 2, {vx: rand(-6, 6), vy: rand(-7, 4), s: rand(12, 26), fade: .009});
+  }, 900);
+  const run = document.createElement("script");
+  run.textContent = document.getElementById("app").textContent;
+  document.body.append(run);
+};
+</script>
+<style>
+#modal{padding:2rem 1rem 7rem}
+#modal #close{position:fixed;top:auto;left:0;right:0;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));width:max-content;margin:0 auto;z-index:8;background:#fff8ef;color:#6b1e35;box-shadow:0 6px 24px #0006}
+#more{position:fixed;right:.6rem;top:50%;z-index:7;width:44px;height:64px;min-height:0;padding:0;font-size:1.4rem;background:#6b1e35cc;color:#fff8ef;border-color:#eab8bd;animation:nudge 1.4s ease-in-out infinite}
+#more[hidden]{display:none}
+@keyframes nudge{50%{translate:0 8px}}
+</style>
+<button id="more" type="button" aria-label="Scroll down" hidden>↓</button>
+<script>
+(function () {
+  const more = document.getElementById("more");
+  const update = () => more.hidden = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+  more.onclick = () => scrollBy({top: innerHeight * .8, behavior: "smooth"});
+  addEventListener("scroll", update, {passive: true});
+  addEventListener("resize", update);
+  new ResizeObserver(update).observe(document.body);
+  update();
+})();
+</script>
 </body>
 </html>
