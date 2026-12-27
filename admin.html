@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Edit website</title>
+<style>
+body{font:16px/1.5 system-ui;background:#fff1ee;color:#3d0f20;max-width:32rem;margin:auto;padding:1rem}
+input,textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:.6rem;margin:.2rem 0 .8rem;border:1px solid #caa;border-radius:.6rem}
+button{font:600 1rem system-ui;padding:.7rem 1.2rem;border:0;border-radius:99px;background:#6b1e35;color:#fff;margin:.3rem 0}
+fieldset{border:1px solid #eab8bd;border-radius:1rem;margin:0 0 .8rem;background:#fff}
+#bar{position:sticky;bottom:0;background:#fff1ee;padding:.5rem 0}
+</style>
+</head>
+<body>
+<h1>Edit your website</h1>
+<p>Fill this in, press <b>Make content.js</b>, then upload that file to GitHub.</p>
+<div id="editor"></div>
+<p id="msg" aria-live="polite"></p>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let data;
+async function shrink(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+  const c = el("canvas", {width: bmp.width * k, height: bmp.height * k});
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .72);
+}
+function field(obj, key, label, type = "text") {
+  if (type === "file") {
+    const status = el("small", {textContent: obj[key] ? " ✔ photo added" : " no photo"});
+    const input = el("input", {type: "file", accept: "image/*"});
+    input.onchange = async () => {
+      if (!input.files[0]) return;
+      try { obj[key] = await shrink(input.files[0]); status.textContent = " ✔ added and made smaller (" + Math.round(obj[key].length * .75 / 1024) + " KB)"; }
+      catch { status.textContent = " Could not read this photo"; }
+    };
+    return el("label", {}, label, status, input);
+  }
+  const input = el(type === "area" ? "textarea" : "input", type === "area" ? {value: obj[key] || ""} : {type, value: obj[key] || ""});
+  input.oninput = () => obj[key] = input.value;
+  return el("label", {}, label, input);
+}
+function list(key, label) {
+  const box = el("div");
+  const draw = () => {
+    box.replaceChildren(el("h2", {textContent: label}), ...data[key].map((item, i) =>
+      el("fieldset", {}, field(item, "title", "Title"), field(item, "text", "Text", "area"), field(item, "photo", "Photo ", "file"),
+        el("button", {textContent: "Delete", onclick: () => confirm("Delete this?") && (data[key].splice(i, 1), draw())}))),
+      el("button", {textContent: "+ Add", onclick: () => { data[key].push({}); draw(); }}));
+  };
+  draw();
+  return box;
+}
+
+/* First time only: copy the words from the old index.html */
+async function importOld() {
+  try {
+    const html = await (await fetch("index.html", {cache: "no-store"})).text();
+    const src = html.match(/const CONFIG = (\{[\s\S]*?\n\});/);
+    if (!src) return {};
+    const c = new Function("return " + src[1])();
+    const page = new DOMParser().parseFromString(html, "text/html");
+    return {name: c.name, sign: c.myName, intro: page.querySelector(".hero p")?.textContent || "", letter: (c.letter || []).join("\n"),
+      when: Object.entries(c.openWhen || {}).map(([title, text]) => ({title, text})),
+      cards: (c.cards || []).map(x => ({title: x.title, text: x.text})), wishTitle: c.wishTitle, wishText: c.wishText, song: c.musicFile};
+  } catch { return {}; }
+}
+async function start(saved) {
+  data = saved || await importOld();
+  data.when ||= []; data.cards ||= [];
+  data.song ||= "i_wanna_be_yours.mp3"; data.video ||= "video.mp4"; data.endVideo ||= "video1.mp4";
+  const extra = {password: ""};
+  const make = el("button", {textContent: "Make content.js", onclick: async () => {
+    if (extra.password) data.pass = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(extra.password.trim().toLowerCase()))), x => x.toString(16).padStart(2, "0")).join("");
+    if (!data.pass) return say("Set a password first.");
+    const url = URL.createObjectURL(new Blob(["window.CONTENT = " + JSON.stringify(data) + ";"], {type: "text/javascript"}));
+    el("a", {href: url, download: "content.js"}).click();
+    say("content.js downloaded. Upload it to GitHub.");
+  }});
+  $("editor").append(
+    field(extra, "password", "Website password (empty = keep the old one)"),
+    field(data, "openAt", "Opening date and time (empty = open now)", "datetime-local"),
+    field(data, "name", "Her name"), field(data, "intro", "First page message", "area"),
+    field(data, "letter", "Birthday letter", "area"), field(data, "sign", "Your sign-off"),
+    list("when", "Open when buttons"), list("cards", "Memory cards"),
+    el("h2", {textContent: "Ending"}), field(data, "wishPhoto", "Surprise photo", "file"), field(data, "cakePhoto", "Photo above the cake", "file"),
+    field(data, "wishTitle", "Wish title"), field(data, "wishText", "Wish message", "area"),
+    field(data, "whatsapp", "WhatsApp number with country code"),
+    el("h2", {textContent: "File names on GitHub"}), field(data, "song", "Song"), field(data, "video", "Video in the letter"), field(data, "endVideo", "Last video"),
+    el("div", {id: "bar"}, make));
+}
+const old = el("script", {src: "content.js?" + Date.now()});
+old.onload = () => start(window.CONTENT);
+old.onerror = () => start();
+document.body.append(old);
+</script>
+</body>
+</html>
