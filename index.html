@@ -119,6 +119,7 @@ button:active{transform:scale(.93)}
 <script>
 /* ============ EDIT EVERYTHING HERE ============ */
 const CONFIG = {
+  const PASSWORD = "what";
   name: "Babyyy",              // her name or nickname
   myName: "Your Ahnaf ☺",      // your sign-off
   musicFile: "i_wanna_be_yours.mp3",  // your song file (exact name, capital/small letters matter)
@@ -140,7 +141,7 @@ const CONFIG = {
   // photo: put files in a "photos" folder. Missing photos show the symbol instead.
   cards: [
     {title:"You and your best friend Eity", text:"This year is not the same as before, but those moments will be unforgettable.", photo:"pic1.jpg",},
-    {title:"This is our first fake photo together.", text:"Don't worry baby I will replace the real one soon.", photo:"pic2.jpg",},
+    {title:"This is our first fake photo together.☺", text:"Don't worry baby I will replace the real one soon.", photo:"pic2.jpg",},
     {title:"Moments we passed together this year with friends", text:"let's start our new year together. Even if some friends are not here but I am always here for you.", photo:"pic3.jpg",},
     {title:"That's my beautiful wife.", text:"We may be apart this year, but on your next birthday I'll be right behind you, holding your hands and whispering a Happy Birthday and a Happy New Year.", photo:"pic4.jpg",}
   ],
@@ -294,6 +295,6 @@ const songList = [CONFIG.musicFile, "song.mp3", "music/song.mp3"];
 let s = 0;
 song.onerror = () => { if (++s < songList.length) song.src = songList[s]; };
 </script>
-<script src="media.js?v=13"></script>
+<script src="media.js?v=14"></script>
 </body>
 </html>
