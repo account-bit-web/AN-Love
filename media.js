@@ -1,5 +1,5 @@
 /* ===== SETTINGS ===== */
-const V = "?v=19";   // change this number after replacing any photo, song or video
+const V = "?v=20";   // change this number after replacing any photo, song or video
 const PASSWORD = "Heart";  // change it; capital or small letters both work
 const WA = "8801631010310";      // empty = she picks your chat herself. A number here is PUBLIC.
 
