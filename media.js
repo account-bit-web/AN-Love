@@ -1,32 +1,40 @@
+/* ===== SETTINGS ===== */
+const V = "?v=9";   // change this number after replacing any photo, song or video
+const WA = "";      // empty = she picks your chat herself. A number here is PUBLIC.
+
+/* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
+function findPhoto(img, name, fail) {
+  const list = ["jpg", "jpeg", "png", "JPG"].map(ext => name + "." + ext + V);
+  let k = 0;
+  img.onerror = () => {
+    if (++k < list.length) img.src = list[k];
+    else if (fail) fail();
+  };
+  img.src = list[0];
+}
+
+/* ===== Card photos: pic1.jpg to pic4.jpg ===== */
 (function () {
-  const v = "?v=" + Date.now();
   document.querySelectorAll(".photo").forEach((box, i) => {
     const img = new Image();
     img.alt = "Our photo " + (i + 1);
     img.onload = () => {
       const fresh = box.cloneNode(false);
       fresh.append(img);
-      document.querySelectorAll(".photo")[i].replaceWith(fresh);
+      document.querySelectorAll(".cards .photo")[i].replaceWith(fresh);
     };
-    img.src = "pic" + (i + 1) + ".jpg" + v;
-  });
-  fetch("song.mp3" + v, { method: "HEAD" }).then(r => {
-    if (!r.ok) return;
-    const playing = !song.paused;
-    song.onerror = null;
-    song.src = "song.mp3" + v;
-    if (playing) song.play();
+    findPhoto(img, "pic" + (i + 1));
   });
 })();
 
-/* Photos keep their own shape, and open full screen on tap */
+/* ===== Big photos, full screen on tap ===== */
 (function () {
   const css = document.createElement("style");
   css.textContent = `
   .cards{align-items:start}
   .photo:has(img){aspect-ratio:auto}
   .photo img{height:auto;display:block;cursor:zoom-in}
-  #zoom{border:0;padding:0;background:none;max-width:96vw;max-height:92vh;overflow:hidden;cursor:zoom-out}
+  #zoom{border:0;padding:0;background:none;max-width:96vw;max-height:92vh;overflow:hidden}
   #zoom[open]{animation:pop .4s ease}
   #zoom img{display:block;max-width:96vw;max-height:92vh;border-radius:1rem}
   #zoom::backdrop{background:#3d0f20ee}
@@ -35,28 +43,19 @@
 
   const zoom = document.createElement("dialog"), big = new Image();
   zoom.id = "zoom";
-  zoom.setAttribute("aria-label", "Photo, tap to close");
   zoom.append(big);
   zoom.onclick = () => zoom.close();
   document.body.append(zoom);
-
-  const open = e => {
+  document.addEventListener("click", e => {
     const img = e.target.closest(".photo img");
     if (!img || zoom.open) return;
     big.src = img.src;
     big.alt = img.alt;
     zoom.showModal();
-  };
-  document.addEventListener("click", open);
-  document.addEventListener("keydown", e => {
-    if (e.key === "Enter" && e.target.matches(".photo img")) { e.preventDefault(); open(e); }
   });
-  const focusable = () => document.querySelectorAll(".photo img").forEach(i => i.tabIndex = 0);
-  new MutationObserver(focusable).observe(document.body, { childList: true, subtree: true });
-  focusable();
 })();
 
-/* Open -> surprise photo -> Open Again -> the wish */
+/* ===== Open -> wish.jpg -> Open Again -> the wish ===== */
 (function () {
   const first = document.getElementById("wishBtn");
   const stage = document.createElement("div");
@@ -69,7 +68,7 @@
   box.textContent = "♥";
   img.alt = "Your surprise photo";
   img.onload = () => box.replaceChildren(img);
-  img.src = "wish.jpg?v=" + Date.now();
+  findPhoto(img, "wish");
   again.className = "main";
   again.textContent = "Open Again";
   stage.append(box, again);
@@ -87,7 +86,7 @@
   };
 })();
 
-/* Another photo above the cake */
+/* ===== cake.jpg above the cake ===== */
 (function () {
   const box = document.createElement("div");
   const img = new Image();
@@ -98,12 +97,12 @@
     box.append(img);
     document.getElementById("wish").prepend(box);
   };
-  img.src = "cake.jpg?v=" + Date.now();
+  findPhoto(img, "cake");
 })();
-/* Button after 2 replays */
+
+/* ===== Button after 2 replays ===== */
 (function () {
-  const number = "8801631010310"; // tomar WhatsApp number
-  const message = "Here are my beautiful pics for you ❤️";
+  const WA = "8801631010310";
   const replay = document.getElementById("replay");
   let count = 0;
   replay.addEventListener("click", () => {
@@ -112,8 +111,37 @@
     b.textContent = "Send Me Your Beautiful Pics";
     b.className = "main in";
     b.style.cssText = "display:block;margin:1rem auto 0;border-color:#eab8bd";
-    b.onclick = () => location.href =
-      "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
+    b.onclick = () => location.href = "https://wa.me/" + WA + "?text=" +
+      encodeURIComponent("Here are my beautiful pics for you 😁");
     replay.after(b);
   });
+})();
+
+/* ===== Song: try right away; if blocked, the first tap starts it ===== */
+(function () {
+  song.preload = "auto";
+  fetch("song.mp3" + V, { method: "HEAD" })
+    .then(r => {
+      if (!r.ok) return;           // otherwise keeps the file named in index.html
+      song.onerror = null;
+      song.src = "song.mp3" + V;
+    })
+    .finally(() => song.play().catch(() => {}));
+})();
+
+/* ===== Silent looping video above the hug button: video.mp4 ===== */
+(function () {
+  const video = document.createElement("video");
+  video.muted = video.defaultMuted = true;
+  video.autoplay = video.loop = video.playsInline = true;
+  video.preload = "auto";
+  video.style.cssText = "display:block;width:100%;border-radius:1rem;margin-top:1rem";
+  video.onloadeddata = () => {
+    video.onloadeddata = null;
+    document.getElementById("hug").parentElement.before(video);
+    new IntersectionObserver(e => {
+      if (e[0].isIntersecting) video.play().catch(() => {});
+    }).observe(video);
+  };
+  video.src = "video.mp4" + V;
 })();
