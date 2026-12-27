@@ -241,7 +241,7 @@ let unlocked = false;
 
 /* ===== Locked until 1 January 2027 (add ?preview to the link to skip) ===== */
 (function () {
-  const openAt = new Date(2026, 0, 1, 0, 0, 0).getTime();
+  const openAt = new Date(2026, 11, 27, 18, 36, 0).getTime();
   if (Date.now() >= openAt || location.search.includes("preview")) return;
   const gate = document.createElement("dialog");
   gate.style.cssText = "border:0;width:100%;height:100%;max-width:100%;max-height:100%;background:#2a0914;color:#fff8ef;text-align:center;font:600 1.3rem/2 system-ui;padding:30vh 1rem";
