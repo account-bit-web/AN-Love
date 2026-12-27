@@ -1,7 +1,7 @@
 /* ===== SETTINGS ===== */
-const V = "?v=16";   // change this number after replacing any photo, song or video
-const PASSWORD = "Heart";  // change it; capital or small letters both work
-const WA = "8801631010310";      // empty = she picks your chat herself. A number here is PUBLIC.
+const V = "?v=17";   // change this number after replacing any photo, song or video
+const PASSWORD = "iloveyou";  // change it; capital or small letters both work
+const WA = "";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
 function findPhoto(img, name, fail) {
@@ -112,7 +112,7 @@ function findPhoto(img, name, fail) {
     b.className = "main in";
     b.style.cssText = "display:block;margin:1rem auto 0;border-color:#eab8bd";
     b.onclick = () => location.href = "https://wa.me/" + WA + "?text=" +
-      encodeURIComponent("Here are my beautiful pics for you 😁");
+      encodeURIComponent("Here are my beautiful pics for you ❤️");
     replay.after(b);
   });
 })();
@@ -237,4 +237,22 @@ let unlocked = false;
     document.getElementById("wish").append(video);
     video.play().catch(() => {});
   });
+})();
+
+/* ===== Locked until 1 January 2027 (add ?preview to the link to skip) ===== */
+(function () {
+  const openAt = new Date(2026, 11, 27, 12, 21, 0).getTime();
+  if (Date.now() >= openAt || location.search.includes("preview")) return;
+  const gate = document.createElement("dialog");
+  gate.style.cssText = "border:0;width:100%;height:100%;max-width:100%;max-height:100%;background:#2a0914;color:#fff8ef;text-align:center;font:600 1.3rem/2 system-ui;padding:30vh 1rem";
+  gate.addEventListener("cancel", e => e.preventDefault());
+  document.body.append(gate);
+  gate.showModal();
+  const tick = () => {
+    const s = Math.ceil((openAt - Date.now()) / 1000);
+    if (s <= 0) { clearInterval(timer); gate.close(); gate.remove(); return; }
+    gate.textContent = `♥ Your surprise opens in ${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s ♥`;
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
 })();
