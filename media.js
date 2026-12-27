@@ -1,6 +1,6 @@
 /* ===== SETTINGS ===== */
-const V = "?v=12";   // change this number after replacing any photo, song or video
-const WA = "";      // empty = she picks your chat herself. A number here is PUBLIC.
+const V = "?v=13";   // change this number after replacing any photo, song or video
+const WA = "8801631010310";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
 function findPhoto(img, name, fail) {
@@ -102,7 +102,6 @@ function findPhoto(img, name, fail) {
 
 /* ===== Button after 2 replays ===== */
 (function () {
-  const WA = "8801631010310";
   const replay = document.getElementById("replay");
   let count = 0;
   replay.addEventListener("click", () => {
