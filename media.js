@@ -1,5 +1,6 @@
 /* ===== SETTINGS ===== */
-const V = "?v=13";   // change this number after replacing any photo, song or video
+const V = "?v=14";   // change this number after replacing any photo, song or video
+const PASSWORD = "what";  // change it; capital or small letters both work
 const WA = "8801631010310";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
@@ -116,16 +117,76 @@ function findPhoto(img, name, fail) {
   });
 })();
 
-/* ===== Song: try right away; if blocked, the first tap starts it ===== */
+/* ===== Song: starts only after the password ===== */
+let unlocked = false;
 (function () {
+  // stop index.html from starting the song on any tap
+  if (typeof startSong === "function") events.forEach(n => removeEventListener(n, startSong, true));
+  song.pause();
   song.preload = "auto";
-  fetch("song.mp3" + V, { method: "HEAD" })
-    .then(r => {
-      if (!r.ok) return;           // otherwise keeps the file named in index.html
-      song.onerror = null;
-      song.src = "song.mp3" + V;
-    })
-    .finally(() => song.play().catch(() => {}));
+  fetch("song.mp3" + V, { method: "HEAD" }).then(r => {
+    if (!r.ok) return;              // otherwise keeps the file named in index.html
+    song.onerror = null;
+    song.src = "song.mp3" + V;
+    if (unlocked) song.play().catch(() => {});
+  });
+})();
+
+/* ===== Password screen ===== */
+(function () {
+  const css = document.createElement("style");
+  css.textContent = `
+  #lock{border:0;width:100%;height:100%;max-width:100%;max-height:100%;padding:1.5rem;overflow:hidden;text-align:center;
+    background:radial-gradient(circle,#7a2440,#2a0914);color:#fff8ef;transition:opacity .8s,transform .8s}
+  #lock[open]{display:grid;place-content:center;justify-items:center;gap:1rem}
+  #lock.gone{opacity:0;transform:scale(1.3)}
+  #lock h2{color:#f7dcda;margin:0}
+  #lock form{display:grid;gap:.8rem;justify-items:center;position:relative;z-index:1}
+  #lock input{font:600 1.1rem system-ui;text-align:center;padding:.8rem 1rem;border-radius:99px;border:2px solid #eab8bd;background:#fff8ef;color:#3d0f20;width:min(17rem,80vw)}
+  #lock .big{font-size:5rem;line-height:1;color:#eab8bd;text-shadow:0 0 40px #ff8fab;animation:throb 1.4s infinite}
+  #lock i{position:absolute;bottom:-3rem;font-style:normal;color:#eab8bd;opacity:.5;animation:up linear infinite}
+  #lock .shake{animation:shake .4s}
+  @keyframes throb{20%{scale:1.2}}
+  @keyframes up{to{transform:translateY(-110vh) rotate(360deg)}}
+  @keyframes shake{25%{translate:-12px 0}75%{translate:12px 0}}`;
+  document.head.append(css);
+
+  const lock = document.createElement("dialog");
+  lock.id = "lock";
+  lock.innerHTML = `<div class="big">♥</div><h2>Only for you</h2>
+  <form><input type="password" aria-label="Password" placeholder="Enter our password" autocomplete="off">
+  <button>Unlock My Heart</button><p aria-live="polite"></p></form>`;
+  for (let i = 0; i < 22; i++) {
+    const h = document.createElement("i");
+    h.textContent = i % 4 ? "♥" : "✦";
+    h.style.cssText = `left:${Math.random() * 95}%;font-size:${1 + Math.random() * 1.8}rem;animation-duration:${5 + Math.random() * 7}s;animation-delay:-${Math.random() * 10}s`;
+    lock.append(h);
+  }
+  document.body.append(lock);
+  lock.addEventListener("cancel", e => e.preventDefault());
+  lock.showModal();
+
+  const form = lock.querySelector("form"), input = lock.querySelector("input");
+  const clean = t => String(t).trim().toLowerCase();
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (clean(input.value) !== clean(CONFIG.password || PASSWORD)) {
+      lock.querySelector("p").textContent = "Not quite, my love. Try again.";
+      form.classList.remove("shake");
+      void form.offsetWidth;
+      form.classList.add("shake");
+      return;
+    }
+    unlocked = true;
+    song.play().catch(() => {});
+    lock.classList.add("gone");
+    setTimeout(() => {
+      lock.close();
+      lock.remove();
+      if (!calm) for (let i = 0; i < 120; i++)
+        add(i % 3 ? "heart" : "spark", innerWidth / 2, innerHeight / 2, { vx: rand(-6, 6), vy: rand(-7, 4), s: rand(12, 26), fade: .009 });
+    }, 800);
+  };
 })();
 
 /* ===== Silent looping video above the hug button: video.mp4 ===== */
