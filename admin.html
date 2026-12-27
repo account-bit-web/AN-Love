@@ -13,10 +13,14 @@ fieldset{border:1px solid #eab8bd;border-radius:1rem;margin:0 0 .8rem;background
 </head>
 <body>
 <h1>Edit your website</h1>
+<form id="gate"><input id="adminpw" type="password" aria-label="Admin password" placeholder="Admin password" required><button>Enter</button></form>
+<div id="app" hidden>
 <p>Fill this in, press <b>Make content.js</b>, then upload that file to GitHub.</p>
 <div id="editor"></div>
+</div>
 <p id="msg" aria-live="polite"></p>
 <script>
+const ADMIN_PASSWORD = "Love";  // change this; do not reuse a real password
 const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -91,10 +95,15 @@ async function start(saved) {
     el("h2", {textContent: "File names on GitHub"}), field(data, "song", "Song"), field(data, "video", "Video in the letter"), field(data, "endVideo", "Last video"),
     el("div", {id: "bar"}, make));
 }
-const old = el("script", {src: "content.js?" + Date.now()});
-old.onload = () => start(window.CONTENT);
-old.onerror = () => start();
-document.body.append(old);
+$("gate").onsubmit = e => {
+  e.preventDefault();
+  if ($("adminpw").value !== ADMIN_PASSWORD) return say("Wrong password.");
+  $("gate").hidden = true; $("app").hidden = false; say("");
+  const old = el("script", {src: "content.js?" + Date.now()});
+  old.onload = () => start(window.CONTENT);
+  old.onerror = () => start();
+  document.body.append(old);
+};
 </script>
 </body>
 </html>
