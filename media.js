@@ -1,7 +1,7 @@
 /* ===== SETTINGS ===== */
-const V = "?v=18";   // change this number after replacing any photo, song or video
+const V = "?v=19";   // change this number after replacing any photo, song or video
 const PASSWORD = "Heart";  // change it; capital or small letters both work
-const WA = "";      // empty = she picks your chat herself. A number here is PUBLIC.
+const WA = "8801631010310";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
 function findPhoto(img, name, fail) {
