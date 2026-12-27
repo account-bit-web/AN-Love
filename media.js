@@ -1,6 +1,6 @@
 /* ===== SETTINGS ===== */
 const V = "?v=14";   // change this number after replacing any photo, song or video
-const PASSWORD = "what";  // change it; capital or small letters both work
+const PASSWORD = "Heart";  // change it; capital or small letters both work
 const WA = "8801631010310";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
@@ -112,7 +112,7 @@ function findPhoto(img, name, fail) {
     b.className = "main in";
     b.style.cssText = "display:block;margin:1rem auto 0;border-color:#eab8bd";
     b.onclick = () => location.href = "https://wa.me/" + WA + "?text=" +
-      encodeURIComponent("Here are my beautiful pics for you ❤️");
+      encodeURIComponent("Here are my beautiful pics for you 😁");
     replay.after(b);
   });
 })();
