@@ -1,5 +1,5 @@
 /* ===== SETTINGS ===== */
-const V = "?v=9";   // change this number after replacing any photo, song or video
+const V = "?v=12";   // change this number after replacing any photo, song or video
 const WA = "";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
@@ -112,7 +112,7 @@ function findPhoto(img, name, fail) {
     b.className = "main in";
     b.style.cssText = "display:block;margin:1rem auto 0;border-color:#eab8bd";
     b.onclick = () => location.href = "https://wa.me/" + WA + "?text=" +
-      encodeURIComponent("Here are my beautiful pics for you 😁");
+      encodeURIComponent("Here are my beautiful pics for you ❤️");
     replay.after(b);
   });
 })();
@@ -144,4 +144,37 @@ function findPhoto(img, name, fail) {
     }).observe(video);
   };
   video.src = "video.mp4" + V;
+})();
+
+/* ===== Photo under each "Open when" message ===== */
+(function () {
+  const pics = ["pic7", "pic8", "pic6", "pic5"]; // same order as the buttons
+  document.querySelectorAll("#whens button").forEach((button, i) => {
+    button.addEventListener("click", () => {
+      const box = document.createElement("div");
+      const img = new Image();
+      box.className = "photo";
+      box.style.cssText = "width:100%;margin-top:1rem";
+      img.alt = button.textContent;
+      img.onload = () => box.replaceChildren(img);
+      findPhoto(img, pics[i]);
+      document.getElementById("note").append(box);
+    });
+  });
+})();
+
+/* ===== video1.mp4 under the pics button, after 2 replays ===== */
+(function () {
+  const replay = document.getElementById("replay");
+  let count = 0;
+  replay.addEventListener("click", () => {
+    if (++count !== 2) return;
+    const video = document.createElement("video");
+    video.muted = video.defaultMuted = true;
+    video.autoplay = video.loop = video.playsInline = true;
+    video.style.cssText = "display:block;width:100%;margin-top:1rem;border-radius:1rem";
+    video.src = "video1.mp4" + V;
+    document.getElementById("wish").append(video);
+    video.play().catch(() => {});
+  });
 })();
