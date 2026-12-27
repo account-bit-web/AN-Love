@@ -137,6 +137,9 @@ button:active{transform:scale(.93)}
 <button>Unlock My Heart</button></form><p id="msg" aria-live="polite" style="color:#fff8ef;margin-top:.8rem"></p>
 </div></dialog>
 <style>
+.photo:has(img){aspect-ratio:auto}
+.photo img{height:auto;display:block}
+.cards{align-items:start}
 #zoom{width:auto;height:auto;max-width:96vw;max-height:92vh;padding:0;overflow:hidden}
 #zoom img{display:block;max-width:96vw;max-height:92vh;border-radius:1rem}
 #zoom[open]{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
@@ -145,7 +148,7 @@ h2.on{text-shadow:0 0 24px #ff8fab88}
 #whens button.on{transition:opacity .8s,transform .5s,background .3s}
 .cards img{cursor:zoom-in}
 </style>
-<script src="content.js"></script>
+<script>document.write('<script src="content.js?' + Date.now() + '"><\/script>');</script>
 <script type="text/template" id="app">
 const CONFIG = window.SITE;
 const $ = id => document.getElementById(id);
@@ -315,13 +318,16 @@ $("wishBtn").onclick = () => { $("wishBtn").hidden = true; stage.hidden = false;
 again.onclick = () => { stage.hidden = true; surprise(); };
 let replays = 0;
 $("replay").addEventListener("click", () => {
-  if (++replays !== 2) return;
-  if (CONFIG.whatsapp) {
-    const w = make("button", "Send Me Your Beautiful Pics");
-    w.className = "main";
-    w.onclick = () => location.href = "https://wa.me/" + CONFIG.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent("Here are my beautiful pics for you ❤️");
-    $("wish").append(w);
-  }
+  replays++;
+  $("replay").textContent = replays === 1 ? "Tap Again ♥" : "Replay Surprise";
+  if (replays !== 2) return;
+  const w = make("button", "Send Me Your Beautiful Pics");
+  w.className = "main";
+  w.style.cssText = "display:block;margin:1rem auto;border-color:#eab8bd";
+  const number = String(CONFIG.whatsapp || "").replace(/\D/g, "").replace(/^01/, "8801");
+  w.onclick = () => location.href = "https://wa.me/" + number + "?text=" + encodeURIComponent("Here are my beautiful pics for you ❤️");
+  $("wish").append(w);
+  setTimeout(() => w.scrollIntoView({block: "center", behavior: "smooth"}), 300);
   media(CONFIG.endVideo, $("wish"), true);
 });
 startSong();
