@@ -1,6 +1,6 @@
 /* ===== SETTINGS ===== */
-const V = "?v=17";   // change this number after replacing any photo, song or video
-const PASSWORD = "iloveyou";  // change it; capital or small letters both work
+const V = "?v=18";   // change this number after replacing any photo, song or video
+const PASSWORD = "Heart";  // change it; capital or small letters both work
 const WA = "";      // empty = she picks your chat herself. A number here is PUBLIC.
 
 /* Tries wish.jpg, wish.jpeg, wish.png ... until one loads */
@@ -241,7 +241,7 @@ let unlocked = false;
 
 /* ===== Locked until 1 January 2027 (add ?preview to the link to skip) ===== */
 (function () {
-  const openAt = new Date(2026, 11, 27, 12, 21, 0).getTime();
+  const openAt = new Date(2027, 0, 1, 0, 0, 0).getTime();
   if (Date.now() >= openAt || location.search.includes("preview")) return;
   const gate = document.createElement("dialog");
   gate.style.cssText = "border:0;width:100%;height:100%;max-width:100%;max-height:100%;background:#2a0914;color:#fff8ef;text-align:center;font:600 1.3rem/2 system-ui;padding:30vh 1rem";
