@@ -325,7 +325,7 @@ $("replay").addEventListener("click", () => {
   w.className = "main";
   w.style.cssText = "display:block;margin:1rem auto;border-color:#eab8bd";
   const number = String(CONFIG.whatsapp || "").replace(/\D/g, "").replace(/^01/, "8801");
-  w.onclick = () => location.href = "https://wa.me/" + number + "?text=" + encodeURIComponent("Here are my beautiful pics for you ❤️");
+  w.onclick = () => location.href = "https://wa.me/" + number + "?text=" + encodeURIComponent("Here are my beautiful pics for you 😁");
   $("wish").append(w);
   setTimeout(() => w.scrollIntoView({block: "center", behavior: "smooth"}), 300);
   media(CONFIG.endVideo, $("wish"), true);
