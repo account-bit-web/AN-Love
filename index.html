@@ -199,7 +199,7 @@ let parts = [], last = 0;
 const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
 addEventListener("resize", size); size();
 const rand = (a,b) => a + Math.random() * (b - a);
-const add = (type, x, y, o={}) => parts.length < 110 && parts.push({type, x, y, vx:rand(-.3,.3), vy:rand(-1,-.3), s:rand(10,20), life:1, fade:.006, color:["#b8405e","#d9707f","#e8b86d"][rand(0,3)|0], ...o});
+const add = (type, x, y, o={}) => parts.length < 200 && parts.push({type, x, y, vx:rand(-.3,.3), vy:rand(-1,-.3), s:rand(10,20), life:1, fade:.006, color:["#b8405e","#d9707f","#e8b86d"][rand(0,3)|0], ...o});
 function draw() {
   ctx.clearRect(0, 0, cv.width, cv.height);
   parts = parts.filter(p => (p.life -= p.fade) > 0);
@@ -225,7 +225,7 @@ if (!calm) {
     if (document.hidden) return;
     add(Math.random() < .7 ? "heart" : "spark", rand(0,innerWidth), innerHeight + 20, {vy:rand(-1.2,-.5), fade:.003});
     if (Math.random() < .5) add("bokeh", rand(0,innerWidth), rand(0,innerHeight), {s:rand(8,30), vy:-.15, fade:.003});
-  }, 900);
+  }, 500);
   addEventListener("pointermove", e => {
     if (Date.now() - last < 50) return;
     last = Date.now();
@@ -367,6 +367,39 @@ const closer = () => {
 };
 addEventListener("scroll", () => { if (!waiting) { waiting = true; requestAnimationFrame(closer); } }, {passive: true});
 closer();
+/* ---- extra love: CSS only, so it stays light ---- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+.fly{position:fixed;bottom:-3rem;z-index:4;font-style:normal;pointer-events:none;animation:fly linear infinite;will-change:transform}
+@keyframes fly{0%{transform:translate3d(0,0,0) rotate(-20deg)}50%{transform:translate3d(30px,-60vh,0) rotate(20deg)}100%{transform:translate3d(-10px,-118vh,0) rotate(-20deg)}}
+.tap{position:fixed;z-index:9;font-style:normal;pointer-events:none;color:#d9466f;animation:tap 1s ease-out forwards}
+@keyframes tap{from{transform:translate(-50%,-50%) scale(.3)}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.4);opacity:0}}
+h2::after{content:"♥ ♥ ♥";display:block;font-size:1rem;letter-spacing:.6em;color:#d9466f;animation:beatx 1.4s ease-in-out infinite}
+@keyframes beatx{20%{transform:scale(1.3)}40%{transform:scale(1)}}
+.cards article.on{animation:sway 5s ease-in-out infinite}
+@keyframes sway{50%{translate:0 -9px}}
+.road b{animation:throbx 1.2s ease-in-out infinite}
+@keyframes throbx{20%{scale:1.25}40%{scale:1}}
+</style>`);
+if (!calm) {
+  for (let i = 0; i < 16; i++) {
+    const h = make("i", ["♥", "♡", "❥", "✦"][i % 4]);
+    h.className = "fly";
+    h.setAttribute("aria-hidden", "true");
+    h.style.cssText = `left:${Math.random() * 94}%;color:${["#d9466f", "#f08aa4", "#a8324f", "#e8a06d"][i % 4]};font-size:${1 + Math.random() * 1.6}rem;opacity:.65;animation-duration:${9 + Math.random() * 9}s;animation-delay:-${Math.random() * 16}s`;
+    document.body.append(h);
+  }
+  addEventListener("click", e => {
+    if (!e.clientX && !e.clientY) return;
+    const host = e.target.closest("dialog") || document.body;
+    for (let i = 0; i < 8; i++) {
+      const h = make("i", "♥");
+      h.className = "tap";
+      h.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--x:${Math.cos(i * .785) * 70}px;--y:${Math.sin(i * .785) * 70}px`;
+      host.append(h);
+      setTimeout(() => h.remove(), 1000);
+    }
+  });
+}
 startSong();
 </script>
 <script>
