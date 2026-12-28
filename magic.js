@@ -19,7 +19,7 @@
     y.fillStyle = r; y.fillRect(0, 0, 64, 64);
     return g;
   });
-  let W, H, lastY = scrollY, last = 0, slow = 0, lite = false, star = null, rings = [], sparks = [];
+  let W, H, lastY = scrollY, last = 0, slow = 0, lite = false, rings = [], sparks = [];
   const touch = {x: -999, y: -999};
   const size = () => {
     if (innerWidth === W && innerHeight <= H) return;
@@ -64,12 +64,6 @@
       f.x = (f.x + Math.sin(t + f.p) * .7 + W) % W; f.y = around(f.y + Math.cos(t * .8 + f.p) * .6 - .2, 10);
       dot(f.c, f.x, f.y, 9, .5 + Math.sin(t * 3 + f.p) * .4);
     }
-    if (!star && Math.random() < .004) star = {x: rand(0, W * .6), y: rand(0, H * .4), life: 1};
-    if (star) {
-      star.x += 9 * dt; star.y += 4 * dt; star.life -= .018 * dt;
-      for (let i = 0; i < 10; i++) dot(1, star.x - i * 9, star.y - i * 4, 8 - i * .6, Math.max(0, star.life) * (1 - i / 10));
-      if (star.life <= 0) star = null;
-    }
     tx.clearRect(0, 0, W, H);
     rings = rings.filter(r => (r.life -= .022 * dt) > 0);
     for (const r of rings) {
@@ -96,4 +90,76 @@
   addEventListener("pointerup", () => setTimeout(() => { touch.x = touch.y = -999; }, 900), {passive: true});
   document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => document.body.append(top)));
   requestAnimationFrame(frame);
+})();
+
+/* Night sky at the top: twinkling stars, a moon and shooting stars */
+(function () {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cv = document.createElement("canvas"), x = cv.getContext("2d");
+  const still = document.createElement("canvas"), y = still.getContext("2d");
+  cv.setAttribute("aria-hidden", "true");
+  cv.style.cssText = "position:absolute;left:0;top:0;width:100%;z-index:-1;pointer-events:none";
+  document.body.prepend(cv);
+  const css = document.createElement("style");
+  css.textContent = ".hero h1,.hero p{color:#fff3ea;text-shadow:0 2px 14px #12071f}.hero .heart{color:#ff8fab}.hero>.main{border-color:#f7b6c2}";
+  document.head.append(css);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  let W = 0, H, d, twinkle = [], shots = [], wait = 1, last = 0, seen = true;
+
+  function build() {
+    if (innerWidth === W) return;                 // ignore the address bar moving
+    W = innerWidth; d = Math.min(devicePixelRatio || 1, 1.5);
+    const hero = document.querySelector(".hero");
+    H = Math.round((hero ? hero.offsetHeight : innerHeight) * 1.28);
+    cv.width = still.width = W * d; cv.height = still.height = H * d; cv.style.height = H + "px";
+    x.setTransform(d, 0, 0, d, 0, 0); y.setTransform(d, 0, 0, d, 0, 0);
+    const sky = y.createLinearGradient(0, 0, 0, H);
+    [[0, "#07041a"], [.4, "#1d0d36"], [.66, "#4a1740"], [.77, "#7a2c52"], [1, "rgba(242,205,205,0)"]].forEach(k => sky.addColorStop(k[0], k[1]));
+    y.fillStyle = sky; y.fillRect(0, 0, W, H);
+    for (let i = 0; i < 170; i++) {
+      y.globalAlpha = rand(.25, .85); y.fillStyle = i % 7 ? "#fff" : "#ffd9a8";
+      y.beginPath(); y.arc(rand(0, W), Math.pow(Math.random(), 1.4) * H * .68, rand(.4, 1.2), 0, 7); y.fill();
+    }
+    y.globalAlpha = 1;
+    const mx = W * .8, my = H * .09, halo = y.createRadialGradient(mx, my, 8, mx, my, 70);
+    halo.addColorStop(0, "rgba(255,236,200,.45)"); halo.addColorStop(1, "rgba(255,236,200,0)");
+    y.fillStyle = halo; y.fillRect(mx - 70, my - 70, 140, 140);
+    y.fillStyle = "#fff1d0"; y.beginPath(); y.arc(mx, my, 20, 0, 7); y.fill();
+    y.fillStyle = "#170a2e"; y.beginPath(); y.arc(mx - 9, my - 5, 18, 0, 7); y.fill();
+    twinkle = Array.from({length: 28}, () => ({x: rand(0, W), y: rand(0, H * .6), r: rand(.9, 2), p: rand(0, 7), v: rand(1, 3)}));
+  }
+
+  function draw(now) {
+    const dt = Math.min(.05, (now - last) / 1000 || .016), t = now / 1000; last = now;
+    if (!seen) return requestAnimationFrame(draw);   // scrolled away: no work
+    x.clearRect(0, 0, W, H); x.drawImage(still, 0, 0, W, H);
+    x.fillStyle = x.strokeStyle = "#fff";
+    for (const s of twinkle) {
+      const a = .5 + Math.sin(t * s.v + s.p) * .5;
+      x.globalAlpha = a; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
+      x.globalAlpha = a * .5; x.fillRect(s.x - s.r * 3.5, s.y - .4, s.r * 7, .8); x.fillRect(s.x - .4, s.y - s.r * 3.5, .8, s.r * 7);
+    }
+    x.globalAlpha = 1;
+    if ((wait -= dt) < 0) {
+      wait = rand(1.2, 3.5);
+      shots.push({x: rand(-.1, .7) * W, y: rand(0, .3) * H, vx: rand(420, 620), vy: rand(150, 280), age: 0, life: rand(.8, 1.2)});
+    }
+    shots = shots.filter(s => (s.age += dt) < s.life);
+    for (const s of shots) {
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      const a = Math.sin(Math.PI * s.age / s.life), tx = s.x - s.vx * .22, ty = s.y - s.vy * .22;
+      const tail = x.createLinearGradient(s.x, s.y, tx, ty);
+      tail.addColorStop(0, `rgba(255,255,255,${a})`); tail.addColorStop(1, "rgba(160,190,255,0)");
+      x.strokeStyle = tail; x.lineWidth = 2; x.lineCap = "round";
+      x.beginPath(); x.moveTo(s.x, s.y); x.lineTo(tx, ty); x.stroke();
+      x.globalAlpha = a; x.beginPath(); x.arc(s.x, s.y, 1.8, 0, 7); x.fill(); x.globalAlpha = 1;
+    }
+    if (!calm) requestAnimationFrame(draw);
+  }
+
+  new IntersectionObserver(e => seen = e[0].isIntersecting).observe(cv);
+  addEventListener("resize", build);
+  document.fonts?.ready.then(() => { W = 0; build(); if (calm) draw(0); });
+  build();
+  requestAnimationFrame(draw);
 })();
