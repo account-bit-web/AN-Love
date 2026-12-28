@@ -3,7 +3,7 @@
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const cv = document.createElement("canvas"), x = cv.getContext("2d");
   cv.setAttribute("aria-hidden", "true");
-  cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4";
+  cv.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:4";
   document.body.append(cv);
   const fix = document.createElement("style");
   fix.textContent = "#zoom{margin:auto;height:fit-content;width:fit-content}";        // keeps a tapped photo in the middle
@@ -17,11 +17,12 @@
     y.fillStyle = r; y.fillRect(0, 0, 64, 64);
     return g;
   });
-  let W, H, last = 0, slow = 0, lite = false, star = null, rings = [], sparks = [];
+  let W, H, lastY = scrollY, last = 0, slow = 0, lite = false, star = null, rings = [], sparks = [];
   const touch = {x: -999, y: -999};
   const size = () => {
+    if (innerWidth === W && innerHeight <= H) return;
     const d = Math.min(devicePixelRatio || 1, 1.5);
-    W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+    W = innerWidth; H = Math.max(innerHeight, H || 0); cv.width = W * d; cv.height = H * d; cv.style.width = W + "px"; cv.style.height = H + "px"; x.setTransform(d, 0, 0, d, 0, 0);
   };
   addEventListener("resize", size); size();
   const lanterns = Array.from({length: 5}, (_, i) => ({x: rand(0, W), y: rand(0, H), s: rand(12, 24), c: i % 3, p: rand(0, 7)}));
@@ -38,10 +39,16 @@
     slow = dt > 1.6 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 90) lite = true;            // slow phone: draw less
     x.clearRect(0, 0, W, H);
+    // how far the page moved since the last picture
+    const moved = scrollY - lastY; lastY = scrollY;
+    const around = (v, m) => ((v + m) % (H + 2 * m) + H + 2 * m) % (H + 2 * m) - m;
+    for (const l of lanterns) l.y = around(l.y - moved * .7, 80);
+    for (const f of flies) f.y = around(f.y - moved * .4, 10);
+    for (const o of rings) o.y -= moved;
+    for (const o of sparks) o.y -= moved;
     for (const l of lite ? lanterns.slice(0, 2) : lanterns) {
       const beat = Math.sin(t * 2 + l.p), s = l.s * (1 + beat * .08);
-      l.y -= (.45 + l.s * .012) * dt; l.x += Math.sin(t * .6 + l.p) * .5;
-      if (l.y < -80) { l.y = H + 60; l.x = rand(0, W); }
+      l.y = around(l.y - (.45 + l.s * .012) * dt, 80); l.x += Math.sin(t * .6 + l.p) * .5;
       dot(l.c, l.x, l.y, s * 3, .35);
       x.globalAlpha = .6; x.fillStyle = `rgb(${colors[l.c]})`; heart(l.x, l.y, s);
       x.strokeStyle = x.fillStyle; x.lineWidth = 1.2; x.beginPath(); x.moveTo(l.x, l.y + s);
@@ -51,7 +58,7 @@
     for (const f of lite ? flies.slice(0, 12) : flies) {
       const dx = touch.x - f.x, dy = touch.y - f.y, d = Math.hypot(dx, dy);
       if (d < 180) { f.x += dx * .025 * dt; f.y += dy * .025 * dt; }
-      f.x = (f.x + Math.sin(t + f.p) * .7 + W) % W; f.y = (f.y + Math.cos(t * .8 + f.p) * .6 - .2 + H) % H;
+      f.x = (f.x + Math.sin(t + f.p) * .7 + W) % W; f.y = around(f.y + Math.cos(t * .8 + f.p) * .6 - .2, 10);
       dot(f.c, f.x, f.y, 9, .5 + Math.sin(t * 3 + f.p) * .4);
     }
     if (!star && Math.random() < .004) star = {x: rand(0, W * .6), y: rand(0, H * .4), life: 1};
