@@ -28,7 +28,29 @@
     top.width = cv.width; top.height = cv.height; top.style.width = cv.style.width; top.style.height = cv.style.height; tx.setTransform(d, 0, 0, d, 0, 0); x.setTransform(d, 0, 0, d, 0, 0);
   };
   addEventListener("resize", size); size();
-  const lanterns = Array.from({length: 5}, (_, i) => ({x: rand(0, W), y: rand(0, H), s: rand(12, 24), c: i % 3, p: rand(0, 7)}));
+  // sky lanterns: far ones are small and slow, near ones big and bright
+  const lanterns = Array.from({length: 14}, (_, i) => ({x: rand(0, W), y: rand(0, H), z: i < 3 ? rand(.6, .8) : rand(.4, 1.1), p: rand(0, 7)}));
+  const paper = document.createElement("canvas"); paper.width = 120; paper.height = 160;
+  (function () {
+    const y = paper.getContext("2d");
+    const body = y.createLinearGradient(0, 10, 0, 140);
+    body.addColorStop(0, "#b8391f"); body.addColorStop(.45, "#f07a2a"); body.addColorStop(.8, "#ffbf55"); body.addColorStop(1, "#fff0b0");
+    y.fillStyle = body; y.beginPath(); y.moveTo(30, 138);
+    y.bezierCurveTo(16, 100, 4, 62, 14, 36); y.bezierCurveTo(24, 6, 96, 6, 106, 36);
+    y.bezierCurveTo(116, 62, 104, 100, 90, 138); y.closePath(); y.fill();
+    y.save(); y.clip();
+    const shade = y.createLinearGradient(8, 0, 112, 0);       // rounded paper
+    shade.addColorStop(0, "rgba(90,15,10,.5)"); shade.addColorStop(.35, "rgba(255,220,150,.1)"); shade.addColorStop(.65, "rgba(255,220,150,.1)"); shade.addColorStop(1, "rgba(90,15,10,.5)");
+    y.fillStyle = shade; y.fillRect(0, 0, 120, 160);
+    y.strokeStyle = "rgba(120,30,10,.3)"; y.lineWidth = 1.5;
+    for (const k of [36, 60, 84]) { y.beginPath(); y.moveTo(k, 10); y.quadraticCurveTo(k + (k - 60) * .5, 70, k + (60 - k) * .1, 140); y.stroke(); }
+    y.restore();
+    y.fillStyle = "rgba(150,25,50,.75)"; y.font = "34px serif"; y.textAlign = "center"; y.fillText("♥", 60, 78);
+    y.fillStyle = "#6b2a12"; y.fillRect(30, 136, 60, 5);
+    const fire = y.createRadialGradient(60, 142, 1, 60, 142, 17);
+    fire.addColorStop(0, "#fffbe0"); fire.addColorStop(.35, "#ffc02e"); fire.addColorStop(1, "rgba(255,110,0,0)");
+    y.fillStyle = fire; y.fillRect(40, 124, 40, 36);
+  })();
   const flies = Array.from({length: 28}, (_, i) => ({x: rand(0, W), y: rand(0, H), c: i % 3, p: rand(0, 7)}));
   const dot = (c, px, py, s, a) => { x.globalAlpha = a; x.drawImage(glow[c], px - s, py - s, s * 2, s * 2); };
   const heart = (px, py, s, c = x) => {
@@ -49,14 +71,17 @@
     for (const f of flies) f.y = around(f.y - moved * .4, 10);
     for (const o of rings) o.y -= moved;
     for (const o of sparks) o.y -= moved;
-    for (const l of lite ? lanterns.slice(0, 2) : lanterns) {
-      const beat = Math.sin(t * 2 + l.p), s = l.s * (1 + beat * .08);
-      l.y = around(l.y - (.45 + l.s * .012) * dt, 80); l.x += Math.sin(t * .6 + l.p) * .5;
-      dot(l.c, l.x, l.y, s * 3, .35);
-      x.globalAlpha = .6; x.fillStyle = `rgb(${colors[l.c]})`; heart(l.x, l.y, s);
-      x.strokeStyle = x.fillStyle; x.lineWidth = 1.2; x.beginPath(); x.moveTo(l.x, l.y + s);
-      const w = Math.sin(t * 3 + l.p) * 9;
-      x.bezierCurveTo(l.x + w, l.y + s * 2, l.x - w, l.y + s * 3, l.x + w * .5, l.y + s * 3.8); x.stroke();
+    const sky = Math.max(0, 1 - scrollY / (innerHeight * 1.1));   // 1 at the top, 0 further down
+    for (let i = 0; i < (lite ? 8 : lanterns.length); i++) {
+      const l = lanterns[i], show = i < 3 ? 1 : sky;
+      l.y = around(l.y - (.25 + l.z * .45) * dt, 90); l.x += (Math.sin(t * .5 + l.p) * .3 + .06) * l.z * dt;
+      if (l.x > W + 50) l.x = -50;
+      if (show < .03) continue;
+      const w = 42 * l.z, h = 56 * l.z, flick = .85 + Math.sin(t * 11 + l.p) * .08 + Math.sin(t * 23 + l.p * 2) * .07;
+      dot(1, l.x, l.y + h * .15, w * 1.5 * flick, .5 * show * flick);
+      x.save(); x.translate(l.x, l.y); x.rotate(Math.sin(t * .9 + l.p) * .08);
+      x.globalAlpha = show * (.45 + l.z * .45); x.drawImage(paper, -w / 2, -h / 2, w, h); x.restore();
+      dot(1, l.x, l.y + h * .4, 9 * l.z * flick, .9 * show);
     }
     for (const f of lite ? flies.slice(0, 12) : flies) {
       const dx = touch.x - f.x, dy = touch.y - f.y, d = Math.hypot(dx, dy);
