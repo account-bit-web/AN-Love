@@ -206,7 +206,7 @@ function draw() {
     else if (p.type === "spark") { ctx.font = p.s + "px serif"; ctx.fillText("✦", p.x, p.y); }
     else if (p.type === "confetti") ctx.fillRect(p.x, p.y, 6, 10);
     else {
-      ctx.shadowColor = p.color; ctx.shadowBlur = 20; ctx.beginPath();
+      ctx.shadowColor = p.color; ctx.shadowBlur = 0; ctx.beginPath();
       if (p.type === "lantern") ctx.ellipse(p.x, p.y, p.s*.7, p.s, 0, 0, 7);
       else ctx.arc(p.x, p.y, p.s, 0, 7);
       ctx.fill(); ctx.shadowBlur = 0;
@@ -391,6 +391,48 @@ key.onsubmit = async e => {
   addEventListener("resize", update);
   new ResizeObserver(update).observe(document.body);
   update();
+})();
+</script>
+<style>
+/* same look, much cheaper to draw while scrolling */
+.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:#ffffffb0}
+.photo img{transform:translateZ(0);backface-visibility:hidden}
+</style>
+<script>
+/* Buttons, boxes and titles animate every time they scroll back into view. Photos stay loaded. */
+(function () {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const targets = "section h2, button.main, #whens button, #note, .cards article, #wish";
+  const waiting = new WeakSet(), known = new WeakSet(), kept = new Map();
+  const io = new IntersectionObserver(list => list.forEach(x => {
+    const el = x.target;
+    if (!x.isIntersecting) return waiting.add(el);      // fully off screen: ready to play again
+    if (x.intersectionRatio < .12 || !waiting.has(el)) return;
+    waiting.delete(el);
+    if (calm) return;
+    const box = el.matches("article, #note, #wish");
+    // moves and grows only, never fades, so photos never look empty
+    el.animate(box
+      ? [{translate: "0 40px", scale: .9}, {translate: "0 -6px", scale: 1.02, offset: .7}, {translate: "0 0", scale: 1}]
+      : [{translate: "0 22px", scale: .8}, {translate: "0 -5px", scale: 1.08, offset: .65}, {translate: "0 0", scale: 1}],
+      {duration: box ? 800 : 650, easing: "cubic-bezier(.25,.8,.3,1)"});
+  }), {threshold: [0, .12]});
+  const scan = () => {
+    document.querySelectorAll(targets).forEach(el => {
+      if (!known.has(el)) { known.add(el); waiting.add(el); io.observe(el); }
+    });
+    // decode each photo once and hold on to it, so it does not blink when she scrolls back
+    document.querySelectorAll("img").forEach(img => {
+      if (!img.getAttribute("src") || kept.get(img.src)) return;
+      const copy = new Image();
+      copy.src = img.src;
+      kept.set(img.src, copy);
+      img.decoding = "sync";
+      copy.decode?.().catch(() => {});
+    });
+  };
+  new MutationObserver(scan).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["src"]});
+  scan();
 })();
 </script>
 </body>
