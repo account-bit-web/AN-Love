@@ -204,3 +204,52 @@
   @media(prefers-reduced-motion:reduce){body #openLetter,body #more{animation:none}}`;
   document.head.append(css);
 })();
+
+/* Evening scene behind the last part: dusk sky, stars and hills. Drawn once, so it costs nothing while scrolling */
+(function () {
+  const button = document.getElementById("wishBtn");
+  if (!button) return;
+  const section = button.closest("section");
+  const cv = document.createElement("canvas"), x = cv.getContext("2d");
+  cv.setAttribute("aria-hidden", "true");
+  cv.style.cssText = "position:absolute;left:0;width:100%;z-index:-1;pointer-events:none";
+  document.querySelector("body > canvas")?.after(cv);       // above the page colour, below the lanterns
+  if (!cv.isConnected) document.body.prepend(cv);
+  section.classList.add("dusk");
+  const css = document.createElement("style");
+  css.textContent = ".dusk h2,footer{position:relative;color:#fff3ea;text-shadow:0 2px 14px #12071f}.dusk button.main{border-color:#f7b6c2;box-shadow:0 0 24px #ff8fab88}";
+  document.head.append(css);
+  let drawn = "";
+
+  function draw() {
+    const footer = document.querySelector("footer") || section;
+    const top = Math.max(0, section.offsetTop - 190);
+    const W = innerWidth, H = footer.offsetTop + footer.offsetHeight - top;
+    if (drawn === W + " " + top + " " + H) return;
+    drawn = W + " " + top + " " + H;
+    cv.width = W; cv.height = H; cv.style.top = top + "px"; cv.style.height = H + "px";
+    const sky = x.createLinearGradient(0, 0, 0, H), at = px => Math.min(1, px / H);
+    sky.addColorStop(0, "rgba(255,248,239,0)"); sky.addColorStop(at(110), "rgba(214,110,128,.75)");
+    sky.addColorStop(at(210), "#7a2c52"); sky.addColorStop(at(360), "#3d1644"); sky.addColorStop(1, "#140a2a");
+    x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    let n = 7;                                              // same stars after every redraw
+    const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) {
+      x.globalAlpha = .3 + rand() * .7; x.fillStyle = i % 8 ? "#fff" : "#ffd9a8";
+      x.beginPath(); x.arc(rand() * W, 230 + rand() * Math.max(0, H - 340), .5 + rand(), 0, 7); x.fill();
+    }
+    x.globalAlpha = 1;
+    const glow = x.createRadialGradient(W / 2, H - 70, 5, W / 2, H - 70, W * .7);
+    glow.addColorStop(0, "rgba(255,150,120,.45)"); glow.addColorStop(1, "rgba(255,150,120,0)");
+    x.fillStyle = glow; x.fillRect(0, H - 300, W, 300);
+    [["#3a1238", 100, 34, 0], ["#22092b", 66, 26, 2], ["#10051c", 34, 16, 4]].forEach(([colour, height, wave, shift]) => {
+      x.fillStyle = colour; x.beginPath(); x.moveTo(0, H);
+      for (let px = 0; px <= W + 8; px += 8) x.lineTo(px, H - height + Math.sin(px / W * 6 + shift) * wave * .6 + Math.sin(px / W * 13 + shift) * wave * .25);
+      x.lineTo(W, H); x.fill();
+    });
+  }
+
+  new ResizeObserver(draw).observe(document.body);
+  addEventListener("resize", draw);
+  draw();
+})();
