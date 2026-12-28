@@ -163,3 +163,19 @@
   build();
   requestAnimationFrame(draw);
 })();
+
+/* Cute letter button, and a small scroll icon down in the corner */
+(function () {
+  const css = document.createElement("style");
+  css.textContent = `
+  body #openLetter{position:relative;padding:1rem 1.8rem;font-size:1.08rem;color:#fff;border:2px solid #ffe1ea;
+    background:linear-gradient(135deg,#ff7aa2,#e0527f 55%,#b8336a);text-shadow:0 1px 6px #7a1f45;
+    box-shadow:0 0 0 6px #ff8fab33,0 10px 30px #ff5c8a88;animation:bob 2.4s ease-in-out infinite}
+  body #openLetter::before{content:"💌";margin-right:.6rem;font-size:1.3rem;vertical-align:-2px}
+  body #openLetter:active{scale:.95}
+  @keyframes bob{0%,100%{translate:0 0;scale:1}50%{translate:0 -7px;scale:1.03}}
+  body #more{top:auto;right:.8rem;bottom:calc(.9rem + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;
+    font-size:1.1rem;opacity:.85;animation:nudge 1.8s ease-in-out infinite}
+  @media(prefers-reduced-motion:reduce){body #openLetter,body #more{animation:none}}`;
+  document.head.append(css);
+})();
