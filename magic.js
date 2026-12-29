@@ -71,15 +71,19 @@
     for (const f of flies) f.y = around(f.y - moved * .4, 10);
     for (const o of rings) o.y -= moved;
     for (const o of sparks) o.y -= moved;
-    const sky = Math.max(0, 1 - scrollY / (innerHeight * 1.1));   // 1 at the top, 0 further down
+    const sky = Math.max(.3, 1 - scrollY / (innerHeight * 1.1));   // 1 at the top, 0 further down
     for (let i = 0; i < (lite ? 8 : lanterns.length); i++) {
       const l = lanterns[i], show = i < 3 ? 1 : sky;
       l.y = around(l.y - (.25 + l.z * .45) * dt, 90); l.x += (Math.sin(t * .5 + l.p) * .3 + .06) * l.z * dt;
+      const ax = l.x - touch.x, ay = l.y - touch.y, near = Math.hypot(ax, ay) || 1;
+      if (near < 110) { const f = (1 - near / 110) * 1.3 * dt; l.vx = (l.vx || 0) + ax / near * f; l.vy = (l.vy || 0) + ay / near * f; }
+      if (l.vx || l.vy) { l.x += l.vx * dt; l.y += l.vy * dt; const calmDown = Math.pow(.94, dt); l.vx *= calmDown; l.vy *= calmDown; }
       if (l.x > W + 50) l.x = -50;
+      if (l.x < -55) l.x = W + 45;
       if (show < .03) continue;
       const w = 42 * l.z, h = 56 * l.z, flick = .85 + Math.sin(t * 11 + l.p) * .08 + Math.sin(t * 23 + l.p * 2) * .07;
       dot(1, l.x, l.y + h * .15, w * 1.5 * flick, .5 * show * flick);
-      x.save(); x.translate(l.x, l.y); x.rotate(Math.sin(t * .9 + l.p) * .08);
+      x.save(); x.translate(l.x, l.y); x.rotate(Math.sin(t * .9 + l.p) * .08 + Math.max(-.35, Math.min(.35, (l.vx || 0) * .09)));
       x.globalAlpha = show * (.45 + l.z * .45); x.drawImage(paper, -w / 2, -h / 2, w, h); x.restore();
       dot(1, l.x, l.y + h * .4, 9 * l.z * flick, .9 * show);
     }
@@ -114,60 +118,112 @@
   addEventListener("pointermove", e => { touch.x = e.clientX; touch.y = e.clientY; }, {passive: true});
   addEventListener("pointerup", () => setTimeout(() => { touch.x = touch.y = -999; }, 900), {passive: true});
   document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => document.body.append(top)));
+  addEventListener("pointercancel", () => { touch.x = touch.y = -999; }, {passive: true});
   requestAnimationFrame(frame);
 })();
 
-/* Night sky at the top: twinkling stars, a moon and shooting stars */
+/* One night sky behind the whole page: stars, a real-looking moon, shooting stars, hills at the end */
 (function () {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cv = document.createElement("canvas"), x = cv.getContext("2d");
-  const still = document.createElement("canvas"), y = still.getContext("2d");
+  const make = () => document.createElement("canvas");
+  const cv = make(), x = cv.getContext("2d"), still = make(), y = still.getContext("2d"), moon = make(), hills = make();
   cv.setAttribute("aria-hidden", "true");
-  cv.style.cssText = "position:absolute;left:0;top:0;width:100%;z-index:-1;pointer-events:none";
+  cv.style.cssText = "position:fixed;left:0;top:0;z-index:-2;pointer-events:none";
   document.body.prepend(cv);
   const css = document.createElement("style");
-  css.textContent = ".hero h1,.hero p{color:#fff3ea;text-shadow:0 2px 14px #12071f}.hero .heart{color:#ff8fab}.hero>.main{border-color:#f7b6c2}";
+  css.textContent = `
+  html body{background:#0b0720}
+  main h2,footer,.hero h1,.hero p{color:#fff3ea;text-shadow:0 2px 14px #05020f}
+  .hero .heart{color:#ff8fab}
+  body #openLetter{padding:.95rem 2.2rem;font:600 1rem "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.03em;color:#6b1e35;
+    background:linear-gradient(180deg,#fffaf5,#ffdfe6);border:1px solid #fff;border-radius:99px;text-shadow:none;
+    box-shadow:0 0 0 5px #ffffff1f,0 8px 28px #ff8fab66;animation:breathe 3s ease-in-out infinite}
+  body .glass{background:#fff5f1ee}
+  body button.main{border-color:#f7b6c2}
+  body #openLetter:active{scale:.96}
+  @keyframes breathe{50%{scale:1.04;box-shadow:0 0 0 8px #ffffff14,0 10px 36px #ff8fabaa}}
+  body #more{top:auto;right:.8rem;bottom:calc(.9rem + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;font-size:1.1rem;opacity:.85}
+  @media(prefers-reduced-motion:reduce){body #openLetter{animation:none}}`;
   document.head.append(css);
   const rand = (a, b) => a + Math.random() * (b - a);
-  let W = 0, H, d, twinkle = [], shots = [], wait = 1, last = 0, seen = true;
+  let W = 0, H = 0, d = 1, twinkle = [], shots = [], wait = 1, last = 0;
+
+  /* the moon, painted once: round shading, grey seas and craters */
+  (function () {
+    moon.width = moon.height = 320;
+    const m = moon.getContext("2d");
+    const halo = m.createRadialGradient(160, 160, 52, 160, 160, 160);
+    halo.addColorStop(0, "rgba(255,244,220,.42)"); halo.addColorStop(.35, "rgba(200,190,255,.13)"); halo.addColorStop(1, "rgba(200,190,255,0)");
+    m.fillStyle = halo; m.fillRect(0, 0, 320, 320);
+    m.save(); m.beginPath(); m.arc(160, 160, 58, 0, 7); m.clip();
+    const ball = m.createRadialGradient(140, 140, 6, 160, 160, 62);
+    ball.addColorStop(0, "#fffdf2"); ball.addColorStop(.7, "#e9e1cc"); ball.addColorStop(1, "#b9b09e");
+    m.fillStyle = ball; m.fillRect(100, 100, 120, 120);
+    const blot = (bx, by, r, alpha) => {
+      const g = m.createRadialGradient(bx, by, 0, bx, by, r);
+      g.addColorStop(0, `rgba(110,105,110,${alpha})`); g.addColorStop(.6, `rgba(110,105,110,${alpha * .6})`); g.addColorStop(1, "rgba(110,105,110,0)");
+      m.fillStyle = g; m.beginPath(); m.arc(bx, by, r, 0, 7); m.fill();
+    };
+    [[140, 136, 24, .45], [170, 130, 17, .4], [183, 152, 20, .38], [134, 168, 18, .3], [158, 154, 14, .3], [172, 184, 12, .25]].forEach(k => blot(...k));
+    for (let i = 0; i < 46; i++) {
+      const bx = rand(106, 214), by = rand(106, 214), r = rand(1, i < 5 ? 6 : 2.8);
+      m.fillStyle = "rgba(95,88,90,.22)"; m.beginPath(); m.arc(bx, by, r, 0, 7); m.fill();
+      m.strokeStyle = "rgba(255,255,250,.55)"; m.lineWidth = .8; m.beginPath(); m.arc(bx, by, r, .2, 2.4); m.stroke();
+    }
+    const shade = m.createLinearGradient(118, 118, 214, 205);
+    shade.addColorStop(.45, "rgba(10,8,30,0)"); shade.addColorStop(1, "rgba(10,8,30,.6)");
+    m.fillStyle = shade; m.fillRect(100, 100, 120, 120);
+    m.restore();
+  })();
+
+  function paintHills() {
+    hills.width = W; hills.height = 190;
+    const h = hills.getContext("2d");
+    const glow = h.createRadialGradient(W / 2, 150, 5, W / 2, 150, 145);
+    glow.addColorStop(0, "rgba(255,150,130,.35)"); glow.addColorStop(1, "rgba(255,150,130,0)");
+    h.fillStyle = glow; h.fillRect(0, 0, W, 190);
+    [["#2d1038", 92, 32, 0], ["#1a0828", 60, 24, 2], ["#0a0418", 30, 14, 4]].forEach(([colour, height, wave, shift]) => {
+      h.fillStyle = colour; h.beginPath(); h.moveTo(0, 190);
+      for (let px = 0; px <= W + 8; px += 8) h.lineTo(px, 190 - height + Math.sin(px / W * 6 + shift) * wave * .6 + Math.sin(px / W * 13 + shift) * wave * .25);
+      h.lineTo(W, 190); h.fill();
+    });
+  }
 
   function build() {
-    if (innerWidth === W) return;                 // ignore the address bar moving
-    W = innerWidth; d = Math.min(devicePixelRatio || 1, 1.5);
-    const hero = document.querySelector(".hero");
-    H = Math.round((hero ? hero.offsetHeight : innerHeight) * 1.28);
-    cv.width = still.width = W * d; cv.height = still.height = H * d; cv.style.height = H + "px";
+    if (innerWidth === W && innerHeight <= H) return;      // ignore the address bar moving
+    W = innerWidth; H = Math.max(innerHeight, H); d = Math.min(devicePixelRatio || 1, 1.5);
+    cv.width = still.width = W * d; cv.height = still.height = H * d;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
     x.setTransform(d, 0, 0, d, 0, 0); y.setTransform(d, 0, 0, d, 0, 0);
     const sky = y.createLinearGradient(0, 0, 0, H);
-    [[0, "#07041a"], [.4, "#1d0d36"], [.66, "#4a1740"], [.77, "#7a2c52"], [1, "rgba(242,205,205,0)"]].forEach(k => sky.addColorStop(k[0], k[1]));
+    [[0, "#050314"], [.4, "#140b30"], [.75, "#2c1244"], [1, "#4a1a48"]].forEach(k => sky.addColorStop(k[0], k[1]));
     y.fillStyle = sky; y.fillRect(0, 0, W, H);
-    for (let i = 0; i < 170; i++) {
-      y.globalAlpha = rand(.25, .85); y.fillStyle = i % 7 ? "#fff" : "#ffd9a8";
-      y.beginPath(); y.arc(rand(0, W), Math.pow(Math.random(), 1.4) * H * .68, rand(.4, 1.2), 0, 7); y.fill();
+    for (let i = 0; i < 260; i++) {
+      const band = i > 170;                                  // faint milky way across the sky
+      const px = rand(0, W), py = band ? H * .65 - px / W * H * .45 + rand(-45, 45) : rand(0, H);
+      y.globalAlpha = band ? rand(.12, .45) : rand(.2, .85); y.fillStyle = i % 7 ? "#fff" : i % 2 ? "#ffd9a8" : "#b9d4ff";
+      y.beginPath(); y.arc(px, py, band ? rand(.3, .7) : rand(.4, 1.2), 0, 7); y.fill();
     }
     y.globalAlpha = 1;
-    const mx = W * .8, my = H * .09, halo = y.createRadialGradient(mx, my, 8, mx, my, 70);
-    halo.addColorStop(0, "rgba(255,236,200,.45)"); halo.addColorStop(1, "rgba(255,236,200,0)");
-    y.fillStyle = halo; y.fillRect(mx - 70, my - 70, 140, 140);
-    y.fillStyle = "#fff1d0"; y.beginPath(); y.arc(mx, my, 20, 0, 7); y.fill();
-    y.fillStyle = "#170a2e"; y.beginPath(); y.arc(mx - 9, my - 5, 18, 0, 7); y.fill();
-    twinkle = Array.from({length: 28}, () => ({x: rand(0, W), y: rand(0, H * .6), r: rand(.9, 2), p: rand(0, 7), v: rand(1, 3)}));
+    twinkle = Array.from({length: 30}, () => ({x: rand(0, W), y: rand(0, H), r: rand(.8, 1.8), p: rand(0, 7), v: rand(.8, 2.6)}));
+    paintHills();
   }
 
   function draw(now) {
     const dt = Math.min(.05, (now - last) / 1000 || .016), t = now / 1000; last = now;
-    if (!seen) return requestAnimationFrame(draw);   // scrolled away: no work
-    x.clearRect(0, 0, W, H); x.drawImage(still, 0, 0, W, H);
-    x.fillStyle = x.strokeStyle = "#fff";
+    x.drawImage(still, 0, 0, W, H);
+    x.fillStyle = "#fff";
     for (const s of twinkle) {
       const a = .5 + Math.sin(t * s.v + s.p) * .5;
       x.globalAlpha = a; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
-      x.globalAlpha = a * .5; x.fillRect(s.x - s.r * 3.5, s.y - .4, s.r * 7, .8); x.fillRect(s.x - .4, s.y - s.r * 3.5, .8, s.r * 7);
+      x.globalAlpha = a * .4; x.fillRect(s.x - s.r * 3.5, s.y - .4, s.r * 7, .8); x.fillRect(s.x - .4, s.y - s.r * 3.5, .8, s.r * 7);
     }
     x.globalAlpha = 1;
+    const my = H * .1 - scrollY * .35;
+    if (my > -90) x.drawImage(moon, W * .8 - 80, my - 80, 160, 160);
     if ((wait -= dt) < 0) {
-      wait = rand(1.2, 3.5);
-      shots.push({x: rand(-.1, .7) * W, y: rand(0, .3) * H, vx: rand(420, 620), vy: rand(150, 280), age: 0, life: rand(.8, 1.2)});
+      wait = rand(1.4, 4);
+      shots.push({x: rand(-.1, .7) * W, y: rand(0, .35) * H, vx: rand(420, 620), vy: rand(150, 280), age: 0, life: rand(.8, 1.2)});
     }
     shots = shots.filter(s => (s.age += dt) < s.life);
     for (const s of shots) {
@@ -179,77 +235,14 @@
       x.beginPath(); x.moveTo(s.x, s.y); x.lineTo(tx, ty); x.stroke();
       x.globalAlpha = a; x.beginPath(); x.arc(s.x, s.y, 1.8, 0, 7); x.fill(); x.globalAlpha = 1;
     }
+    // hills rise into view only near the end of the page
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    if (left < 190) x.drawImage(hills, 0, innerHeight - 190 + left, W, 190);
     if (!calm) requestAnimationFrame(draw);
   }
 
-  new IntersectionObserver(e => seen = e[0].isIntersecting).observe(cv);
   addEventListener("resize", build);
-  document.fonts?.ready.then(() => { W = 0; build(); if (calm) draw(0); });
+  if (calm) addEventListener("scroll", () => requestAnimationFrame(draw), {passive: true});
   build();
   requestAnimationFrame(draw);
-})();
-
-/* Cute letter button, and a small scroll icon down in the corner */
-(function () {
-  const css = document.createElement("style");
-  css.textContent = `
-  body #openLetter{position:relative;padding:1rem 1.8rem;font-size:1.08rem;color:#fff;border:2px solid #ffe1ea;
-    background:linear-gradient(135deg,#ff7aa2,#e0527f 55%,#b8336a);text-shadow:0 1px 6px #7a1f45;
-    box-shadow:0 0 0 6px #ff8fab33,0 10px 30px #ff5c8a88;animation:bob 2.4s ease-in-out infinite}
-  body #openLetter::before{content:"💌";margin-right:.6rem;font-size:1.3rem;vertical-align:-2px}
-  body #openLetter:active{scale:.95}
-  @keyframes bob{0%,100%{translate:0 0;scale:1}50%{translate:0 -7px;scale:1.03}}
-  body #more{top:auto;right:.8rem;bottom:calc(.9rem + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;
-    font-size:1.1rem;opacity:.85;animation:nudge 1.8s ease-in-out infinite}
-  @media(prefers-reduced-motion:reduce){body #openLetter,body #more{animation:none}}`;
-  document.head.append(css);
-})();
-
-/* Evening scene behind the last part: dusk sky, stars and hills. Drawn once, so it costs nothing while scrolling */
-(function () {
-  const button = document.getElementById("wishBtn");
-  if (!button) return;
-  const section = button.closest("section");
-  const cv = document.createElement("canvas"), x = cv.getContext("2d");
-  cv.setAttribute("aria-hidden", "true");
-  cv.style.cssText = "position:absolute;left:0;width:100%;z-index:-1;pointer-events:none";
-  document.querySelector("body > canvas")?.after(cv);       // above the page colour, below the lanterns
-  if (!cv.isConnected) document.body.prepend(cv);
-  section.classList.add("dusk");
-  const css = document.createElement("style");
-  css.textContent = ".dusk h2,footer{position:relative;color:#fff3ea;text-shadow:0 2px 14px #12071f}.dusk button.main{border-color:#f7b6c2;box-shadow:0 0 24px #ff8fab88}";
-  document.head.append(css);
-  let drawn = "";
-
-  function draw() {
-    const footer = document.querySelector("footer") || section;
-    const top = Math.max(0, section.offsetTop - 190);
-    const W = innerWidth, H = footer.offsetTop + footer.offsetHeight - top;
-    if (drawn === W + " " + top + " " + H) return;
-    drawn = W + " " + top + " " + H;
-    cv.width = W; cv.height = H; cv.style.top = top + "px"; cv.style.height = H + "px";
-    const sky = x.createLinearGradient(0, 0, 0, H), at = px => Math.min(1, px / H);
-    sky.addColorStop(0, "rgba(255,248,239,0)"); sky.addColorStop(at(110), "rgba(214,110,128,.75)");
-    sky.addColorStop(at(210), "#7a2c52"); sky.addColorStop(at(360), "#3d1644"); sky.addColorStop(1, "#140a2a");
-    x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    let n = 7;                                              // same stars after every redraw
-    const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 90; i++) {
-      x.globalAlpha = .3 + rand() * .7; x.fillStyle = i % 8 ? "#fff" : "#ffd9a8";
-      x.beginPath(); x.arc(rand() * W, 230 + rand() * Math.max(0, H - 340), .5 + rand(), 0, 7); x.fill();
-    }
-    x.globalAlpha = 1;
-    const glow = x.createRadialGradient(W / 2, H - 70, 5, W / 2, H - 70, W * .7);
-    glow.addColorStop(0, "rgba(255,150,120,.45)"); glow.addColorStop(1, "rgba(255,150,120,0)");
-    x.fillStyle = glow; x.fillRect(0, H - 300, W, 300);
-    [["#3a1238", 100, 34, 0], ["#22092b", 66, 26, 2], ["#10051c", 34, 16, 4]].forEach(([colour, height, wave, shift]) => {
-      x.fillStyle = colour; x.beginPath(); x.moveTo(0, H);
-      for (let px = 0; px <= W + 8; px += 8) x.lineTo(px, H - height + Math.sin(px / W * 6 + shift) * wave * .6 + Math.sin(px / W * 13 + shift) * wave * .25);
-      x.lineTo(W, H); x.fill();
-    });
-  }
-
-  new ResizeObserver(draw).observe(document.body);
-  addEventListener("resize", draw);
-  draw();
 })();
