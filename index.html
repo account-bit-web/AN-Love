@@ -350,15 +350,86 @@ lock.addEventListener("cancel", e => e.preventDefault());
 lock.showModal();
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t.trim().toLowerCase())))].map(x => x.toString(16).padStart(2, "0")).join("");
 let d;
-// the password screen shows at once; photos and words load behind it
+/* ---- download everything first, showing the MB, then ask for the password ---- */
 const unlockButton = key.querySelector("button");
-unlockButton.disabled = true;
-unlockButton.textContent = "Loading…";
-const content = document.createElement("script");
-content.src = "content.js";
-content.onload = () => { d = window.CONTENT; unlockButton.disabled = false; unlockButton.textContent = "Unlock My Heart"; };
-content.onerror = () => { msg.textContent = "Could not load. Please reload the page."; unlockButton.textContent = "Not ready"; };
-document.body.append(content);
+key.hidden = true;
+key.insertAdjacentHTML("beforebegin", `<div id="load" style="color:#fff8ef;margin-top:1.2rem"><p id="loadText" aria-live="polite">Getting your surprise ready…</p>
+<div style="height:8px;border-radius:9px;background:#ffffff30;overflow:hidden;margin:.6rem 0"><div id="loadBar" style="height:100%;width:100%;background:linear-gradient(90deg,#ff7aa2,#ffd1a1);transform-origin:left;transform:scaleX(0);transition:transform .3s"></div></div>
+<p><b id="loadMB">0.0 MB</b> downloaded</p></div>`);
+const keepImages = [];
+let bytes = 0, shown = 0;
+async function download(url, progress) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url);
+  const total = +r.headers.get("content-length") || 0, reader = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length; bytes += value.length;
+    if (performance.now() - shown > 120) {
+      shown = performance.now();
+      document.getElementById("loadMB").textContent = (bytes / 1048576).toFixed(1) + " MB";
+      if (total) progress(Math.min(1, got / total));
+    }
+  }
+  return new Blob(parts, {type: r.headers.get("content-type") || ""});
+}
+async function prepare() {
+  const bar = f => document.getElementById("loadBar").style.transform = `scaleX(${f})`;
+  try {
+    const text = await (await download("content.js", f => bar(f * .25))).text();
+    const script = document.createElement("script");
+    script.textContent = text;
+    document.body.append(script);
+    d = window.CONTENT;
+    if (!d) throw new Error("content");
+  } catch {
+    document.getElementById("loadText").textContent = "Could not load. Check your internet and reload the page.";
+    return;
+  }
+  const media = ["song", "video", "endVideo"].filter(k => d[k]);
+  for (let i = 0; i < media.length; i++) {
+    const k = media[i], part = f => bar(.25 + .75 * (i + f) / media.length);
+    document.getElementById("loadText").textContent = `Downloading ${k === "song" ? "our song" : "a video"}…`;
+    try { d[k] = URL.createObjectURL(await download(d[k], part)); } catch { /* it will load later by its name */ }
+    part(1);
+  }
+  // open the photos now, so nothing has to wait after the password
+  const photos = [d.wishPhoto, d.cakePhoto, ...(d.when || []).map(w => w.photo), ...(d.cards || []).map(c => c.photo)].filter(Boolean);
+  await Promise.all(photos.map(src => { const img = new Image(); img.src = src; keepImages.push(img); return img.decode().catch(() => {}); }));
+  bar(1);
+  document.getElementById("loadMB").textContent = (bytes / 1048576).toFixed(1) + " MB";
+  document.getElementById("loadText").textContent = "Ready ♥";
+  key.hidden = false;
+}
+prepare();
+
+/* ---- open the page step by step: letter button, then every "Open when", then all ---- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+html.step1 main>section:not(.hero),html.step1 footer{display:none!important}
+html.step2 main>section:not(.hero):not(.second),html.step2 footer{display:none!important}
+</style>`);
+function steps() {
+  const root = document.documentElement, whens = document.getElementById("whens");
+  const second = whens.closest("section"), opened = new Set();
+  second.classList.add("second");
+  root.classList.add("step1");
+  document.getElementById("openLetter").addEventListener("click", () => {
+    if (!root.classList.contains("step1")) return;
+    root.classList.remove("step1");
+    if (whens.children.length) root.classList.add("step2");
+  });
+  document.getElementById("modal").addEventListener("close", () => {
+    if (root.classList.contains("step2")) second.scrollIntoView({behavior: "smooth"});
+  });
+  whens.addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    opened.add(button);
+    if (opened.size >= whens.children.length) root.classList.remove("step2");
+  });
+}
 key.onsubmit = async e => {
   e.preventDefault();
   if (!d) return;
@@ -379,6 +450,7 @@ key.onsubmit = async e => {
   const run = document.createElement("script");
   run.textContent = document.getElementById("app").textContent;
   document.body.append(run);
+  steps();
 };
 </script>
 <style>
