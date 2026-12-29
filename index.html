@@ -148,7 +148,6 @@ h2.on{text-shadow:0 0 24px #ff8fab88}
 #whens button.on{transition:opacity .8s,transform .5s,background .3s}
 .cards img{cursor:zoom-in}
 </style>
-<script>document.write('<script src="content.js?' + Date.now() + '"><\/script>');</script>
 <script type="text/template" id="app">
 const CONFIG = window.SITE;
 const $ = id => document.getElementById(id);
@@ -350,8 +349,16 @@ const shake = text => {
 lock.addEventListener("cancel", e => e.preventDefault());
 lock.showModal();
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t.trim().toLowerCase())))].map(x => x.toString(16).padStart(2, "0")).join("");
-const d = window.CONTENT;
-if (!d) msg.textContent = "content.js is missing. Make it with admin.html.";
+let d;
+// the password screen shows at once; photos and words load behind it
+const unlockButton = key.querySelector("button");
+unlockButton.disabled = true;
+unlockButton.textContent = "Loading…";
+const content = document.createElement("script");
+content.src = "content.js";
+content.onload = () => { d = window.CONTENT; unlockButton.disabled = false; unlockButton.textContent = "Unlock My Heart"; };
+content.onerror = () => { msg.textContent = "Could not load. Please reload the page."; unlockButton.textContent = "Not ready"; };
+document.body.append(content);
 key.onsubmit = async e => {
   e.preventDefault();
   if (!d) return;
