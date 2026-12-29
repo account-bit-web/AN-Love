@@ -246,3 +246,124 @@
   build();
   requestAnimationFrame(draw);
 })();
+
+/* Birthday party inside the "Make a wish" card only: fireworks, balloons, glowing dust, confetti, jumping text */
+(function () {
+  const card = document.getElementById("wish");
+  if (!card) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cv = document.createElement("canvas"), x = cv.getContext("2d");
+  cv.className = "party";
+  cv.setAttribute("aria-hidden", "true");
+  card.prepend(cv);
+  const css = document.createElement("style");
+  css.textContent = "#wish{position:relative;overflow:hidden}#wish>:not(.party){position:relative;z-index:1}" +
+    "#wish>.party{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}" +
+    "#wish h3,#wish p{text-shadow:0 2px 12px #1a0610}#wish h3 span,#wish p span{display:inline-block}";
+  document.head.append(css);
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const colors = ["255,122,195", "255,191,85", "111,231,255", "197,139,255", "120,255,200"];
+  const glow = colors.map(c => {
+    const g = document.createElement("canvas"); g.width = g.height = 64;
+    const y = g.getContext("2d"), r = y.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.25, `rgba(${c},.5)`); r.addColorStop(1, `rgba(${c},0)`);
+    y.fillStyle = r; y.fillRect(0, 0, 64, 64);
+    return g;
+  });
+  const dot = (c, px, py, s, a) => { x.globalAlpha = a; x.drawImage(glow[c], px - s, py - s, s * 2, s * 2); };
+  let W = 0, H = 0, seen = false, running = false, last = 0, wait = 0;
+  let dust = [], balloons = [], confetti = [], sparks = [];
+
+  function size() {
+    const w = card.clientWidth, h = card.clientHeight;
+    if (!w || (w === W && h === H)) return;
+    W = w; H = h; cv.width = w; cv.height = h;
+    dust = Array.from({length: 45}, (_, i) => ({x: rand(0, W), y: rand(0, H), s: rand(3, 9), c: i % 5, p: rand(0, 7)}));
+    balloons = Array.from({length: 6}, (_, i) => ({x: (i % 2 ? rand(.02, .18) : rand(.82, .98)) * W, y: rand(0, H), r: rand(13, 21), c: i % 5, p: rand(0, 7)}));
+    confetti = Array.from({length: 40}, (_, i) => ({x: rand(0, W), y: rand(0, H), v: rand(.6, 1.6), c: i % 5, p: rand(0, 7)}));
+  }
+  function burst(px, py) {
+    const c = rand(0, 5) | 0;
+    for (let i = 0; i < 26 && sparks.length < 130; i++) {
+      const a = i / 26 * 6.283, v = rand(1.6, 3.6);
+      sparks.push({x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c});
+    }
+  }
+  function frame(now) {
+    if (!seen || document.hidden) { running = false; return; }   // off screen: no work at all
+    const dt = Math.min(3, (now - last) / 16.7 || 1), t = now / 1000; last = now;
+    size();
+    x.clearRect(0, 0, W, H);
+    x.globalCompositeOperation = "lighter";
+    for (const d of dust) {
+      d.y -= .35 * dt; d.x += Math.sin(t + d.p) * .25;
+      if (d.y < -10) { d.y = H + 10; d.x = rand(0, W); }
+      dot(d.c, d.x, d.y, d.s, .4 + Math.sin(t * 2 + d.p) * .35);
+    }
+    if ((wait -= dt) < 0) {
+      wait = rand(45, 90);
+      const view = card.getBoundingClientRect();                  // burst where she is looking
+      burst(rand(.12, .88) * W, Math.max(40, Math.min(H - 40, rand(.1, .7) * innerHeight - view.top)));
+    }
+    sparks = sparks.filter(s => (s.life -= .014 * dt) > 0);
+    for (const s of sparks) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= .975; s.vy = s.vy * .975 + .035 * dt;
+      dot(s.c, s.x, s.y, 7 * s.life + 2, s.life);
+    }
+    x.globalCompositeOperation = "source-over";
+    for (const b of balloons) {
+      b.y -= (.3 + b.r * .012) * dt;
+      if (b.y < -b.r * 5) b.y = H + b.r * 2;
+      const px = b.x + Math.sin(t * .9 + b.p) * 9;
+      x.globalAlpha = .7; x.fillStyle = `rgb(${colors[b.c]})`; x.strokeStyle = x.fillStyle;
+      x.beginPath(); x.ellipse(px, b.y, b.r, b.r * 1.25, Math.sin(t + b.p) * .08, 0, 7); x.fill();
+      x.lineWidth = 1; x.beginPath(); x.moveTo(px, b.y + b.r * 1.25);
+      x.quadraticCurveTo(px + Math.sin(t * 2 + b.p) * 9, b.y + b.r * 2.4, px, b.y + b.r * 3.4); x.stroke();
+      dot(1, px - b.r * .35, b.y - b.r * .5, b.r * .5, .5);
+    }
+    for (const c of confetti) {
+      c.y += c.v * dt; c.x += Math.sin(t * 2 + c.p) * .7;
+      if (c.y > H + 8) { c.y = -8; c.x = rand(0, W); }
+      x.save(); x.translate(c.x, c.y); x.rotate(t * 2 + c.p); x.scale(1, Math.abs(Math.sin(t * 4 + c.p)));
+      x.globalAlpha = .75; x.fillStyle = `rgb(${colors[c.c]})`; x.fillRect(-3, -5, 6, 10); x.restore();
+    }
+    x.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  const start = () => { if (!running && seen && !calm) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+
+  /* letters of the title and words of the message jump in one by one */
+  function jump(el, byLetter, delay) {
+    if (!el || calm) return;
+    if (!el.querySelector("span")) {
+      const text = el.textContent;
+      el.setAttribute("aria-label", text);
+      el.replaceChildren(...(byLetter ? text.split(/(\s)/).flatMap(w => /\s/.test(w) ? [w] : [Array.from(w)]) : text.split(/(\s+)/)).map(part => {
+        if (typeof part === "string" && /^\s*$/.test(part)) return document.createTextNode(part);
+        const word = document.createElement("span");
+        word.setAttribute("aria-hidden", "true");
+        if (typeof part === "string") word.textContent = part;
+        else word.append(...part.map(ch => { const s = document.createElement("span"); s.textContent = ch; return s; }));
+        return word;
+      }));
+    }
+    const pieces = el.querySelectorAll(byLetter ? "span span" : "span");
+    pieces.forEach((s, i) => s.animate(
+      [{opacity: 0, transform: "translateY(40px) rotate(14deg) scale(.6)"}, {opacity: 1, transform: "none"}],
+      {duration: 800, delay: delay + i * (byLetter ? 70 : 55), easing: "cubic-bezier(.2,1.6,.4,1)", fill: "backwards"}));
+  }
+  const play = () => { jump(card.querySelector("h3"), true, 200); jump(card.querySelector("h3 ~ p"), false, 800); };
+
+  new IntersectionObserver(e => {
+    const now = e[0].isIntersecting;
+    if (now && !seen) { seen = true; size(); play(); start(); }
+    else if (!now) seen = false;
+  }).observe(card);
+  card.addEventListener("click", e => {
+    const r = card.getBoundingClientRect();
+    burst(e.clientX - r.left, e.clientY - r.top);
+    if (e.target.closest("#replay")) play();
+  });
+  document.addEventListener("visibilitychange", start);
+})();
