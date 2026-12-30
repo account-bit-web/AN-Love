@@ -367,3 +367,14 @@
   });
   document.addEventListener("visibilitychange", start);
 })();
+
+/* Text cannot be selected or copied by pressing on it. Buttons, taps and scrolling work as before */
+(function () {
+  const css = document.createElement("style");
+  css.textContent = "body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}" +
+    "body input,body textarea{-webkit-user-select:text!important;user-select:text!important}";   // password box still types normally
+  document.head.append(css);
+  ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach(name => document.addEventListener(name, e => {
+    if (!(e.target instanceof Element && e.target.closest("input, textarea"))) e.preventDefault();
+  }));
+})();
