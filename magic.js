@@ -378,3 +378,6 @@
     if (!(e.target instanceof Element && e.target.closest("input, textarea"))) e.preventDefault();
   }));
 })();
+
+/* Loads the last surprise page (love.js), so index.html does not need any change */
+document.body.append(Object.assign(document.createElement("script"), {src: "love.js"}));
