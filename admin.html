@@ -20,16 +20,16 @@ fieldset{border:1px solid #eab8bd;border-radius:1rem;margin:0 0 .8rem;background
 </div>
 <p id="msg" aria-live="polite"></p>
 <script>
-const ADMIN_PASSWORD = "ahnaf";  // change this; do not reuse a real password
+const ADMIN_PASSWORD = "admin123";  // change this; do not reuse a real password
 const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 let data;
-async function shrink(file) {
+async function shrink(file, clear) {
   const bmp = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
   const c = el("canvas", {width: bmp.width * k, height: bmp.height * k});
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", .72);
+  return clear ? c.toDataURL("image/webp", .86) : c.toDataURL("image/jpeg", .72);   // webp keeps a removed background see-through
 }
 function field(obj, key, label, type = "text") {
   if (type === "file") {
@@ -37,7 +37,7 @@ function field(obj, key, label, type = "text") {
     const input = el("input", {type: "file", accept: "image/*"});
     input.onchange = async () => {
       if (!input.files[0]) return;
-      try { obj[key] = await shrink(input.files[0]); status.textContent = " ✔ added and made smaller (" + Math.round(obj[key].length * .75 / 1024) + " KB)"; }
+      try { obj[key] = await shrink(input.files[0], key === "lovePhoto"); status.textContent = " ✔ added and made smaller (" + Math.round(obj[key].length * .75 / 1024) + " KB)"; }
       catch { status.textContent = " Could not read this photo"; }
     };
     return el("label", {}, label, status, input);
