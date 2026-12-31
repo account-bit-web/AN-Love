@@ -12,13 +12,13 @@
   #love[open]{animation:lvIn 1.8s ease both}
   #love .bg{position:fixed;left:0;top:0;width:100%;height:100%}
   #love .page{position:relative;z-index:1;height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4rem 1.2rem 2rem}
-  #love figure{margin:auto 0 0;background:#fffdf9;padding:.55rem;border-radius:.5rem;box-shadow:0 30px 60px #1a0e0070,0 4px 12px #1a0e0040;animation:lvPhoto 1.8s 3s cubic-bezier(.22,1,.36,1) both}
-  #love figure img{display:block;max-width:min(18rem,76vw);max-height:44vh;border-radius:.25rem}
+  #love figure{margin:auto 0 0;animation:lvPhoto 1.8s 3s cubic-bezier(.22,1,.36,1) both}
+  #love figure img{display:block;max-width:min(24rem,92vw);max-height:50vh;filter:drop-shadow(0 18px 22px #1a0e0080)}
   #love h2{font:600 clamp(2.2rem,9.5vw,3.6rem)/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em;color:#fff;margin:1.6rem 0 1.4rem;text-shadow:0 2px 6px #2a1400cc,0 0 28px #3a1c0099}
   #love h2::after{display:none}
-  #love h2 span{display:inline-block;margin:0 .14em;animation:lvWord 1.8s cubic-bezier(.22,1,.36,1) both}
-  #love .too{flex:none;margin-bottom:auto;font:600 1.02rem "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.04em;color:#4a1525;background:#fffdf9;border:0;border-radius:99px;padding:1rem 2.8rem;box-shadow:0 10px 30px #1a0e0066;animation:lvUp 1.4s 6.2s cubic-bezier(.22,1,.36,1) both}
-  #love .x{position:fixed;top:.7rem;right:.7rem;z-index:2;background:#00000045;color:#fff;border:0;min-height:0;padding:.4rem .9rem}
+  #love h2 span{display:inline-block;animation:lvWord 1.8s cubic-bezier(.22,1,.36,1) both}
+  #love .too{flex:none;margin:2.8rem 0 auto;font:600 1.02rem "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.04em;color:#4a1525;background:#fffdf9;border:0;border-radius:99px;padding:1rem 2.8rem;box-shadow:0 10px 30px #1a0e0066;animation:lvSoft 2s 12.1s ease both}
+  @keyframes lvSoft{from{visibility:hidden;opacity:0;transform:translateY(14px)}}
   @keyframes lvIn{from{opacity:0}}
   @keyframes lvUp{from{opacity:0;transform:translateY(22px)}}
   @keyframes lvPhoto{from{opacity:0;transform:translateY(34px) scale(.82);filter:blur(12px)}}
@@ -30,42 +30,50 @@
   const sheet = (w, h) => { const c = make("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
 
   function flowerHead() {
-    const [c, x] = sheet(400, 400);
-    x.translate(200, 200);
-    const petals = (count, length, width, offset) => {
-      for (let i = 0; i < count; i++) {
-        const len = length * rand(.86, 1.08), w = width * rand(.8, 1.15), bend = rand(-16, 16);
-        x.save(); x.rotate(i / count * 6.2832 + offset + rand(-.07, .07));
-        x.shadowColor = "rgba(90,40,0,.45)"; x.shadowBlur = 9; x.shadowOffsetY = 3;
-        const g = x.createLinearGradient(0, 55, 0, len);
-        g.addColorStop(0, "#b85a00"); g.addColorStop(.3, "#f29d00"); g.addColorStop(.72, `hsl(${rand(43, 50)},100%,${rand(52, 60)}%)`); g.addColorStop(1, "#ffe476");
-        x.fillStyle = g; x.beginPath(); x.moveTo(-8, 55);
-        x.bezierCurveTo(-w, 90, -w * .85, len * .78, bend, len);
-        x.bezierCurveTo(w * .85, len * .78, w, 90, 8, 55); x.fill();
-        x.shadowColor = "transparent"; x.lineWidth = .9;
-        for (const k of [-.42, 0, .42]) {                    // veins
-          x.strokeStyle = k ? "rgba(180,95,0,.3)" : "rgba(255,240,170,.55)";
-          x.beginPath(); x.moveTo(k * 8, 62); x.quadraticCurveTo(k * w, len * .6, bend * .8 + k * 4, len - 16); x.stroke();
-        }
-        x.restore();
+    const [c, x] = sheet(420, 420);
+    x.translate(210, 210);
+    const blade = (angle, len, w, bend, base, colours, curl) => {
+      x.save(); x.rotate(angle);
+      const g = x.createLinearGradient(0, base, 0, len);
+      colours.forEach((colour, i) => g.addColorStop(i / (colours.length - 1), colour));
+      x.shadowColor = "rgba(70,30,0,.5)"; x.shadowBlur = 10; x.shadowOffsetY = 4;
+      x.fillStyle = g; x.beginPath(); x.moveTo(-9, base);
+      x.bezierCurveTo(-w * 1.05, base + (len - base) * .3, -w * .75, len * .82, bend, len);
+      x.bezierCurveTo(w * .8 + bend * .4, len * .76, w, base + (len - base) * .34, 9, base); x.fill();
+      x.shadowColor = "transparent";
+      const fold = x.createLinearGradient(-w, 0, w, 0);          // one half catches the light, the other is in shade
+      fold.addColorStop(0, "rgba(130,60,0,.34)"); fold.addColorStop(.48, "rgba(130,60,0,0)"); fold.addColorStop(.52, "rgba(255,248,190,.3)"); fold.addColorStop(1, "rgba(255,248,190,0)");
+      x.fillStyle = fold; x.fill();
+      x.lineWidth = .8;
+      for (const k of [-.5, -.22, .08, .4]) {
+        x.strokeStyle = k < 0 ? "rgba(160,80,0,.34)" : "rgba(255,238,160,.5)";
+        x.beginPath(); x.moveTo(k * 9, base + 8); x.quadraticCurveTo(k * w * 1.1, len * .62, bend * .85 + k * 5, len - rand(8, 24)); x.stroke();
       }
+      if (curl) { x.fillStyle = "rgba(255,236,150,.85)"; x.beginPath(); x.moveTo(bend, len); x.quadraticCurveTo(bend + w * .55, len - 14, bend + 2, len - 30); x.quadraticCurveTo(bend - 4, len - 12, bend, len); x.fill(); }
+      x.restore();
     };
-    petals(24, 192, 24, 0); petals(22, 170, 23, .14); petals(18, 128, 17, .05);
-    x.shadowColor = "rgba(30,12,0,.7)"; x.shadowBlur = 16;
-    const disc = x.createRadialGradient(-20, -24, 6, 0, 0, 82);
-    disc.addColorStop(0, "#6d3d12"); disc.addColorStop(.55, "#3b1d06"); disc.addColorStop(.85, "#5a3008"); disc.addColorStop(1, "#2a1503");
-    x.fillStyle = disc; x.beginPath(); x.arc(0, 0, 78, 0, 7); x.fill();
+    for (let i = 0; i < 26; i++) blade(i / 26 * 6.2832 + rand(-.1, .1), rand(140, 182), rand(16, 22), rand(-18, 18), 50, ["#24400f", "#4f7a22", "#86a83c"]);
+    [[23, 202, 23, 0, ["#8f3f00", "#e78f00", "#ffc414", "#ffdc4a"]],
+     [21, 180, 22, .14, ["#a34c00", "#f5a000", "#ffce1f", "#ffe66c"]],
+     [19, 136, 16, .06, ["#7a3300", "#dd8200", "#ffbd0d", "#ffd83d"]]].forEach(([count, len, w, turn, colours]) => {
+      for (let i = 0; i < count; i++) blade(i / count * 6.2832 + turn + rand(-.11, .11), len * rand(.82, 1.05), w * rand(.7, 1.15), rand(-26, 26), 56, colours, Math.random() < .22);
+    });
+    x.shadowColor = "rgba(30,12,0,.75)"; x.shadowBlur = 20;
+    const disc = x.createRadialGradient(-22, -28, 4, 0, 0, 86);
+    disc.addColorStop(0, "#5b3410"); disc.addColorStop(.5, "#2e1604"); disc.addColorStop(.82, "#6a3a0a"); disc.addColorStop(1, "#1f0f02");
+    x.fillStyle = disc; x.beginPath(); x.arc(0, 0, 82, 0, 7); x.fill();
     x.shadowColor = "transparent";
-    for (let i = 1; i < 620; i++) {                           // seeds in the golden-angle spiral
-      const r = Math.sqrt(i / 620) * 75, a = i * 2.39996, px = Math.cos(a) * r, py = Math.sin(a) * r, size = 1 + r / 34;
-      const ringed = r > 50 && r < 68;
-      x.fillStyle = "#160a01"; x.beginPath(); x.arc(px + .8, py + 1, size, 0, 7); x.fill();
-      x.fillStyle = ringed ? `hsl(${rand(32, 46)},${rand(70, 95)}%,${rand(30, 52)}%)` : `hsl(${rand(22, 32)},70%,${rand(10, 26)}%)`;
-      x.beginPath(); x.arc(px - .2, py - .3, size * .72, 0, 7); x.fill();
+    for (let i = 1; i < 900; i++) {                             // seeds in the golden-angle spiral
+      const r = Math.sqrt(i / 900) * 80, a = i * 2.39996, px = Math.cos(a) * r, py = Math.sin(a) * r, size = .8 + r / 38;
+      const pollenRing = r > 50 && r < 70 && Math.random() < .75;
+      x.fillStyle = "#120801"; x.beginPath(); x.arc(px + .9, py + 1.1, size, 0, 7); x.fill();
+      x.fillStyle = pollenRing ? `hsl(${rand(34, 48)},${rand(75, 100)}%,${rand(34, 60)}%)` : `hsl(${rand(18, 32)},${rand(55, 75)}%,${rand(8, r < 30 ? 20 : 30)}%)`;
+      x.beginPath(); x.arc(px - .2, py - .3, size * .68, 0, 7); x.fill();
     }
-    const light = x.createRadialGradient(-60, -80, 10, 0, 0, 200);
-    light.addColorStop(0, "rgba(255,250,210,.35)"); light.addColorStop(.5, "rgba(255,230,150,0)"); light.addColorStop(1, "rgba(120,50,0,.22)");
-    x.globalCompositeOperation = "source-atop"; x.fillStyle = light; x.fillRect(-200, -200, 400, 400);
+    x.globalCompositeOperation = "source-atop";
+    const light = x.createLinearGradient(150, -170, -140, 170);  // warm light from the sun's side
+    light.addColorStop(0, "rgba(255,244,190,.42)"); light.addColorStop(.45, "rgba(255,210,100,0)"); light.addColorStop(1, "rgba(60,20,0,.45)");
+    x.fillStyle = light; x.fillRect(-210, -210, 420, 420);
     return c;
   }
 
@@ -83,16 +91,36 @@
     return c;
   }
 
-  function cloudShape(puffs) {
-    const [c, x] = sheet(520, 220);
-    for (let i = 0; i < puffs; i++) {                         // many faint puffs make a soft, uneven cloud
-      const px = 260 + (Math.random() + Math.random() + Math.random() - 1.5) * 150;
-      const edge = 1 - Math.abs(px - 260) / 240;
-      const py = 150 - Math.random() * 95 * edge, s = rand(9, 34) * (.45 + edge);
-      const lit = py < 120;
-      const g = x.createRadialGradient(px, py - s * .3, 0, px, py, s);
-      g.addColorStop(0, lit ? "rgba(255,252,244,.3)" : "rgba(226,214,222,.2)"); g.addColorStop(1, "rgba(255,240,230,0)");
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, s, 0, 7); x.fill();
+  function cloudShape(seed) {
+    const w = 320, h = 140, [c, x] = sheet(w, h), img = x.createImageData(w, h);
+    const hash = (i, j) => { const n = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return n - Math.floor(n); };
+    const noise = (px, py) => {
+      const i = Math.floor(px), j = Math.floor(py), u = px - i, v = py - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+      return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b;
+    };
+    const fbm = (px, py) => { let sum = 0, amp = .5; for (let k = 0; k < 5; k++) { sum += noise(px, py) * amp; px *= 2.03; py *= 2.03; amp *= .5; } return sum; };
+    const density = (px, py) => {
+      const dx = (px - w / 2) / (w / 2), dy = (py - h * .58) / (h * (py > h * .58 ? .24 : .52));
+      const fade = Math.max(0, 1 - dx * dx) * Math.max(0, Math.min(1, py / 24, (h - py) / 24));   // soft on every side
+      return fade * Math.max(0, Math.min(1, (fbm(px / 46, py / 38) - .17 - (dx * dx + dy * dy) * .3) * 3.2));
+    };
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const d = density(px, py), k = (py * w + px) * 4;
+      const lit = Math.max(0, Math.min(1, .55 + (d - density(px + 9, py - 12)) * .9 - (py - h * .45) / h * .5));
+      img.data[k] = 182 + 73 * lit; img.data[k + 1] = 178 + 71 * lit; img.data[k + 2] = 196 + 44 * lit; img.data[k + 3] = d * 240;
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function sunGlare() {
+    const [c, x] = sheet(640, 640);
+    x.translate(320, 320); x.filter = "blur(2px)"; x.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 190; i++) {
+      const a = rand(0, 6.2832), len = rand(60, i % 12 ? 190 : 315), half = rand(.002, .014);
+      const g = x.createRadialGradient(0, 0, 8, 0, 0, len);
+      g.addColorStop(0, `rgba(255,246,214,${rand(.12, .4)})`); g.addColorStop(1, "rgba(255,220,150,0)");
+      x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, len, a - half, a + half); x.fill();
     }
     return c;
   }
@@ -101,7 +129,7 @@
   function garden(cv) {
     const x = cv.getContext("2d");
     const [sky, s] = sheet(1, 1), [far, f] = sheet(1, 1);
-    let heads, leaf, clouds, W, H, running = false, began = 0, rows, pollen, petals, sunX, sunY;
+    let glare, heads, leaf, clouds, W, H, running = false, began = 0, rows, pollen, petals, sunX, sunY;
     let photo = null;                                         // optional real photo: field.jpg
     const real = new Image();
     real.onload = () => photo = real;
@@ -140,15 +168,16 @@
     function size() {
       W = innerWidth; H = innerHeight; sunX = W * .76; sunY = H * .17;
       const d = Math.min(devicePixelRatio || 1, 1.5);
-      cv.width = sky.width = far.width = W * d; cv.height = sky.height = far.height = H * d;
-      [x, s, f].forEach(c => c.setTransform(d, 0, 0, d, 0, 0));
+      cv.width = sky.width = W * d; cv.height = sky.height = H * d; far.width = W * .75; far.height = H * .75;
+      [x, s].forEach(c => c.setTransform(d, 0, 0, d, 0, 0)); f.setTransform(.75, 0, 0, .75, 0, 0);
       heads ||= [flowerHead(), flowerHead(), flowerHead()];
       leaf ||= leafShape();
-      clouds ||= [cloudShape(420), cloudShape(300), cloudShape(220)];
+      clouds ||= [cloudShape(1), cloudShape(2), cloudShape(3)];
+      glare ||= sunGlare();
       paintSky(); paintFar();
       rows = [[7, .835, 26, 38], [5, .9, 46, 62], [3, 1.0, 82, 108]].map(([n, level, low, high]) =>
         Array.from({length: n}, (_, i) => ({x: (i + rand(.2, .8)) / n * W, y: H * level + rand(-14, 14), s: rand(low, high), p: rand(0, 7), h: rand(0, 3) | 0, tilt: rand(-.18, .18)})));
-      pollen = Array.from({length: 34}, () => ({x: rand(0, W), y: rand(H * .3, H), r: rand(1, 4.5), p: rand(0, 7)}));
+      pollen = Array.from({length: 34}, () => ({x: rand(0, W), y: rand(H * .3, H), r: rand(.6, 2), p: rand(0, 7)}));
       petals = Array.from({length: 6}, () => ({x: rand(0, W), y: rand(0, H), p: rand(0, 7), v: rand(.3, .7)}));
     }
 
@@ -167,7 +196,7 @@
         x.save(); x.translate(q.x, q.y + side * q.s * .28); x.scale(side, 1); x.rotate(-.35 + Math.sin(t * .8 + q.p + side) * .05);
         x.drawImage(leaf, 0, -q.s * .36, q.s * 1.15, q.s * .72); x.restore();
       }
-      x.save(); x.translate(hx, top); x.rotate(q.tilt + Math.sin(t * .7 + q.p) * .045); x.scale(1, .9);
+      x.save(); x.translate(hx, top); x.rotate(q.tilt + Math.sin(t * .7 + q.p) * .045); x.scale(.93 + Math.sin(q.p * 3) * .07, .84);
       x.drawImage(heads[q.h], -q.s, -q.s, q.s * 2, q.s * 2); x.restore();
     }
 
@@ -188,23 +217,21 @@
         });
         x.restore();
       }
-      /* sunshine: a white hot core, soft bloom and faint light shafts, all added as light */
+      /* sunshine: blinding core, wide soft bloom and a slowly shimmering glare */
       x.save(); lens(zoom, .08); x.globalCompositeOperation = "lighter";
-      const pulse = 1 + Math.sin(t * .9) * .03;
-      const bloom = x.createRadialGradient(sunX, sunY, 0, sunX, sunY, 130 * pulse);
-      [[0, "rgba(255,255,255,1)"], [.09, "rgba(255,255,245,.98)"], [.14, "rgba(255,240,190,.55)"], [.4, "rgba(255,210,130,.16)"], [1, "rgba(255,190,100,0)"]].forEach(k => bloom.addColorStop(...k));
-      x.globalAlpha = photo ? .55 : 1; x.fillStyle = bloom; x.fillRect(sunX - 140, sunY - 140, 280, 280);
-      const shaft = x.createRadialGradient(sunX, sunY, 30, sunX, sunY, H * .85);
-      shaft.addColorStop(0, "rgba(255,226,160,.5)"); shaft.addColorStop(1, "rgba(255,210,140,0)");
-      x.fillStyle = shaft;
-      for (let i = 0; i < 9; i++) {
-        const a = 1.15 + i * .24 + Math.sin(t * .11 + i * 2.3) * .06, wide = .025 + (i % 3) * .018;
-        x.globalAlpha = .1 + .08 * Math.sin(t * .4 + i * 1.7);
-        x.beginPath(); x.moveTo(sunX, sunY); x.arc(sunX, sunY, H * .85, a, a + wide); x.fill();
-      }
-      for (const [at, r, a] of [[.45, 14, .12], [.75, 34, .06], [1.1, 9, .14]]) {   // lens flare
-        x.globalAlpha = a; x.fillStyle = "#ffdca0";
-        x.beginPath(); x.arc(sunX + (W * .5 - sunX) * at, sunY + (H * .5 - sunY) * at, r, 0, 7); x.fill();
+      const pulse = 1 + Math.sin(t * .8) * .025, strength = photo ? .55 : 1;
+      const bloom = (radius, stops) => {
+        const g = x.createRadialGradient(sunX, sunY, 0, sunX, sunY, radius);
+        stops.forEach(k => g.addColorStop(...k));
+        x.fillStyle = g; x.fillRect(sunX - radius, sunY - radius, radius * 2, radius * 2);
+      };
+      x.globalAlpha = strength;
+      bloom(H * .55, [[0, "rgba(255,226,160,.42)"], [.25, "rgba(255,200,120,.14)"], [1, "rgba(255,180,100,0)"]]);
+      bloom(78 * pulse, [[0, "rgba(255,255,255,1)"], [.2, "rgba(255,255,252,1)"], [.3, "rgba(255,248,214,.72)"], [.6, "rgba(255,224,150,.22)"], [1, "rgba(255,200,110,0)"]]);
+      const span = Math.min(W * 1.4, H) * pulse;
+      for (const [turn, alpha] of [[t * .018, .6], [-t * .013 + 1.7, .32]]) {
+        x.save(); x.translate(sunX, sunY); x.rotate(turn); x.globalAlpha = alpha * strength;
+        x.drawImage(glare, -span / 2, -span / 2, span, span); x.restore();
       }
       x.restore();
       if (!photo) {
@@ -237,12 +264,12 @@
   }
 
   /* ---------- the page itself ---------- */
-  const page = make("dialog"), bg = make("canvas", "", "bg"), inner = make("div", "", "page"), close = make("button", "Back", "x");
+  const page = make("dialog"), bg = make("canvas", "", "bg"), inner = make("div", "", "page");
   page.id = "love"; page.setAttribute("aria-label", "One last surprise"); bg.setAttribute("aria-hidden", "true");
-  page.append(bg, inner, close);
+  page.append(bg, inner);
   document.body.append(page);
   const scene = garden(bg);
-  close.onclick = () => page.close();
+  page.addEventListener("cancel", e => e.preventDefault());   // this is the last page: no going back
   page.addEventListener("close", () => {
     scene.stop();
     page.querySelectorAll(":scope>canvas:not(.bg)").forEach(c => document.body.append(c));   // give back the touch effects
